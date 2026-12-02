@@ -14,6 +14,7 @@ an honest offer: the site is theirs for a one-time $200.
    `pitch.to` is the business email; `pitch.intro` optionally replaces the email's opening line.
 3. `NODE_USE_ENV_PROXY=1 node outreach/go.mjs <slug>` builds the site, checks it on desktop and phone,
    publishes it to `https://<slug>--sawyer-web-previews.netlify.app`, and prints the email.
+   (`node outreach/email.mjs <slug>...` rewrites the email after changing `me.env`, without republishing.)
 4. Send that email from Gmail. Before sending, search Gmail `in:sent to:<address>`: each business is
    contacted once, never followed up.
 

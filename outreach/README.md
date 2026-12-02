@@ -9,21 +9,48 @@ an honest offer: the site is theirs for a one-time $200.
 1. Find a lead. For a business with a website, `node outreach/audit.mjs <url>` scores how dated it is and
    saves its content and screenshots to `leads/<slug>/`. Businesses with no website come from their
    Facebook page, Google listing or directories.
-2. Write `leads/<slug>/site.json`: only facts from the business's own pages, listings and real reviews.
-   If the business has no usable photos, leave `images` empty and set `stock` to a trade in `lib/stock.json`
-   (free Pexels photos, no attribution required); the site footer and the email say the photos are placeholders.
-   `steps` optionally replaces the home page's "How it works" steps (`false` hides them).
-   `pitch.to` is the business email; `pitch.intro` optionally replaces the email's opening line.
+2. Write a short spec for it and run `node outreach/newlead.mjs specs.json` (the fields are listed at the top of
+   `newlead.mjs`). Only facts from the business's own pages, listings and real reviews; never invent anything.
+   What makes the email land: the owner's first name when it's public (`pitch.first`), one true and specific
+   line about them (`pitch.hook`, e.g. "I saw that all 23 of your Facebook reviewers recommend you."), their review
+   count (`pitch.reviews`), and a short name (`short`) when the full name is long.
+   No usable photos of their own: set `stock` to a trade in `lib/stock.json` (free Pexels photos, no attribution
+   required); the site footer and the email say the photos are placeholders.
    Set `state` (two letters): the email says "here in Massachusetts" only when it is `MA`.
 3. `NODE_USE_ENV_PROXY=1 node outreach/go.mjs <slug>` builds the site, checks it on desktop and phone,
-   publishes it to `https://<slug>--sawyer-web-previews.netlify.app`, and prints the email.
-   (`node outreach/email.mjs <slug>...` rewrites the email after changing `me.env`, without republishing.)
-4. Send that email from Gmail with both `body` and `htmlBody` from email.json (the HTML version shows the preview link cleanly). Before sending, search Gmail `in:sent to:<address>`: each business is
-   contacted once, never followed up.
+   publishes it to `https://<slug>--sawyer-web-previews.netlify.app`, and writes the email to `email.json`.
+   (`node outreach/email.mjs <slug>...` rewrites an unsent email after changing `me.env`, without republishing.)
+4. Send that email from Gmail with both `body` and `htmlBody` from email.json (the HTML version shows the preview link
+   cleanly). Before sending, search Gmail `in:sent to:<address>`: each business is contacted once, never followed up.
 
 Every preview page says it is a preview by the sender and not the official site, and is hidden from Google.
 Previews are draft deploys on one shared Netlify site, so they don't spend the free plan's monthly
 credits (production deploys cost 15 of the 300 a month, and running out pauses every site).
+
+## The site design
+
+`build.mjs` (design 2, since 2026-12-02) is meant to look like a site a local designer made for a real business,
+not a template: the headline says what and where ("Pressure Washing in McDonough, GA"), the phone number is in the
+top bar, header, hero, a call strip and a sticky phone bar; services are a plain list, reviews are quotes with names,
+and there are no icon-card grids, small caps labels, gradients or initials badges. Trades get a condensed "work"
+style; groomers, cleaners and salons get a friendlier "care" style (`style` overrides).
+
+Leads emailed before the redesign have `"design": 1` in site.json and are built by the frozen `build_v1.mjs` with the
+frozen photo list `lib/stock_v1.json`, so a buyer's finished site always matches the preview they saw. Don't change
+those two files.
+
+## The pitch email (v2, since 2026-12-02)
+
+`lib/pitch.mjs`, shaped by reply-rate data from more than a million cold emails (Sales.co, Instantly, Hunter and
+lemlist, 2026): a 5 to 7 word subject with their name ("Sarah, I built a website for your salon"); first name in the
+greeting when known; who's writing and one specific line about them; the preview link; the problem it fixes (with a
+sourced stat from BrightLocal or SOCi 2026); the price with what designers usually charge; "you only pay once you're
+happy"; the three steps; then exactly one question ("Want me to finish it for you?") and a P.S. with the optional call.
+Every subject contains the word "website", which the reply check searches for. `email.json` records `version`.
+
+Rules from Jameson that never change: $200 one-time, never a discount; "here in Massachusetts" only for MA; no
+mailing-address footer; the photo sentence "The photos are stock for now, and once it's yours you can put your own
+images in their place if you'd like." (never say we'll swap them); opt-out by replying "no thanks"; no domain step.
 
 ## Email-first sales (since 2026-12-02)
 
@@ -33,6 +60,30 @@ Replies are handled over email without Jameson, by the scheduled runs:
 - A call is optional, only if the buyer wants proof he's real: they text Jameson; tell him by push notification.
 - Payment: a PayPal "you've got money" email from @paypal.com for $200 from the buyer, then the claim link goes out.
 - Anything unusual (refunds, disputes, angry replies, legal questions, custom work) goes to Jameson.
+
+Find replies with Gmail `in:inbox subject:website -from:me` (plus "Your finished website" / "Your website is yours"
+threads). Answer fast, short and friendly, always honest, and end with the one easy next step ("Just reply yes and
+I'll finish it today."). Honest answers to what owners usually ask:
+- **Is this a scam? / How do I know you're real?** Fair question. You don't pay anything until the finished site is
+  online and you've looked it over, and you pay by PayPal Goods and Services, which protects you as the buyer. Happy to
+  do a quick call too: just text me (the `PITCH_PHONE` number).
+- **What's the catch? Why so cheap?** No catch. The site is built from what's already public about the business, which
+  is quick, so it can be $200 once. No monthly fee from us; it lives in their own free account.
+- **Monthly fees? Who hosts it?** None from us. Once claimed it's in their own free Netlify account, and Netlify's free
+  plan covers a site like this.
+- **Can you do it cheaper?** No: the price is $200 flat, and they only pay once they're happy with the finished site.
+- **Domain (.com)?** Optional. It works at its free address; if they want their own .com they buy it themselves (about
+  $10 to $20 a year) and connect it in their account. We can send the steps.
+- **Changes later? Can I edit it?** One round of changes is included before paying. After that it's theirs, so they (or
+  anyone they choose) can update it; once it's theirs they can put their own photos in place of the stock ones.
+- **What do I get?** A 4-page site (Home, Services, About, Contact) for phones and computers, with tap-to-call, their
+  services, hours and reviews where they have them, and a map. Theirs to keep.
+- **Will it show on Google?** The preview is hidden from Google; the finished site isn't. Adding the link to their
+  Google Business Profile and Facebook page helps people find it. Never promise rankings.
+- **Where did you get my email?** From their public Facebook page / Google listing.
+- **Not interested / we get work by word of mouth**: thank them, mark `optOut: true`, never email again.
+- **Pay another way, extra pages, booking, online store**: don't commit; tell them you'll get back shortly and notify
+  Jameson.
 
 Code word **PORTER** from Jameson: go back to the previous call-first system (pitch wording of commit 8c2a119;
 finished emails saved as drafts for Jameson to send after his call; claim link only when he says they paid).
@@ -56,7 +107,8 @@ environment's settings as `NETLIFY_OAUTH_CLIENT_ID` and `NETLIFY_OAUTH_CLIENT_SE
 PITCH_NAME=Your Name
 PITCH_PHONE=555-555-0100
 PITCH_PRICE=200
-PITCH_ADDRESS=Mailing address for the email footer (required by law in sales email; a PO box is fine)
+PITCH_PAYPAL=https://www.paypal.me/YourName
+PITCH_ADDRESS=Mailing address for the email footer (expected by law in sales email; a PO box is fine)
 PITCH_EMAIL=Only needed for send.mjs (contact forms)
 ```
 

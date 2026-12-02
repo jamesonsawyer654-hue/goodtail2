@@ -1,7 +1,20 @@
 // Writes the outreach emails for a lead. Everything personal comes from outreach/me.env.
-// The deal is set up so neither side can get burned: a call first, the $200 is paid by PayPal only once the
-// finished site is online, and then the owner claims it into their own free account (we host nothing).
+// The deal is set up so neither side can get burned: the $200 is paid by PayPal only once the finished site is online
+// and the owner is happy, then they claim it into their own free account (we host nothing).
+//
+// Pitch v2 (2026-12-02), shaped by reply-rate data from 1.2M+ cold emails (Sales.co, Instantly, Hunter, lemlist, 2026):
+// - Subject of about 5 to 7 words with their name in it, no hype words; it always contains "website" (the hourly reply
+//   check searches for that).
+// - Greet the owner by first name when it's public; open with one true, specific line about their business.
+// - Say who's writing and what he does, show the thing (the preview link), and name the problem it fixes.
+// - One clear price, why it's safe (pay only after seeing the finished site), the three steps, and ONE question at the
+//   end that can be answered with a single word ("yes"). A P.S. carries the optional call.
+// Rules from Jameson that must stay: $200 one-time and never a discount; "here in Massachusetts" only for MA businesses;
+// no mailing-address footer; the 3-step email-first flow; the optional call "just text me"; the stock-photo sentence
+// exactly as below (never say we'll swap photos); opt-out by replying "no thanks"; HTML copy with full-link anchors.
 import { ME } from './me.mjs';
+
+export const PITCH_VERSION = 2;
 
 // HTML version of a plain-text email. Links show as their clean address (Gmail may still route the click
 // through its own redirect, but the reader sees the real link). Send both body and htmlBody.
@@ -10,43 +23,73 @@ export function toHtml(text) {
   return '<div>' + esc(text).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`).replace(/\n/g, '<br>') + '</div>';
 }
 
-const greet = (S) => `Hi ${S.pitch?.greeting || S.name + ' team'},`;
+const shortName = (S) => S.pitch?.short || S.short || S.name.replace(/,?\s+(LLC|L\.L\.C\.|Inc\.?|Co\.?)$/i, '');
+const greet = (S) => `Hi ${S.pitch?.greeting || S.pitch?.first || `${shortName(S)} team`},`;
 const signature = () => ['Thanks,', ME.name, ME.phone];
+const listJoin = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0]);
 
 export function pitchEmail(S, url) {
   const P = S.pitch || {};
   const price = ME.price || '200';
-  const intro = P.intro || (S.oldUrl
-    ? `I put together a free preview of a refreshed website for ${S.name}, built from what's already on your current site${P.details ? ` (${P.details})` : ''}:`
-    : `I noticed ${S.name} doesn't have a website yet, so I built you a free preview of one using your ${P.source || 'public listing'}${P.details ? ` (${P.details})` : ''}:`);
+  const short = shortName(S);
+  const src = P.source || 'Google listing';
+  const stockPhotos = !S.images?.length && S.stock;
+  const hasReviews = !!(S.reviews?.length || P.reviews || S.proof);
+
+  // 1. Who's writing + one specific, true line about them + what was built.
+  const built = P.dead
+    ? `The website link on your ${src} (${P.dead}) stopped working when Google shut down those free business.site pages, so I built you a new site:`
+    : S.oldUrl
+      ? `I put together a fresh version of your website, built from what's already on it:`
+      : `I couldn't find a website for ${P.hook ? 'you' : short}, so I built ${P.hook ? 'one' : 'you one'} from your ${src}:`;
+  const opener = `I'm ${ME.name}, a web designer${(S.state || 'MA') === 'MA' ? ' here in Massachusetts' : ''}. ${P.hook ? `${P.hook} ` : ''}${built}`;
+
+  // 2. The problem it fixes, what's on it, and the stock-photo sentence (exact wording, Jameson 2026-12-02).
+  const has = listJoin(['services', ...(S.reviews?.length ? ['reviews'] : []), ...(S.hours?.length ? ['hours'] : []), 'phone number']);
+  const why = P.why ?? (P.dead
+    ? `Right now, anyone who taps that link gets an error page.`
+    : S.oldUrl
+      ? ''
+      : hasReviews
+        ? `After reading good reviews, more than half of people go to the business's website (BrightLocal, 2026), and right now there isn't one to find.`
+        : `More than 8 in 10 people check a business out online before contacting it (SOCi, 2026), and right now there isn't a website to find.`);
+  const what = `${why ? `${why} ` : ''}This one has your ${has}, with tap-to-call${S.address ? ' and directions' : ''} on phones.${stockPhotos ? " The photos are stock for now, and once it's yours you can put your own images in their place if you'd like." : ''}`;
+
+  // 3. Price, value and safety, then the three steps (unchanged since 2026-12-02).
+  const offer = `If you want it, it's yours for a one-time $${price}, with no monthly fees (designers usually charge $1,000 or more). You only pay once the finished site is online and you're happy with it.`;
+
   const body = [
     greet(S),
     '',
-    // "here in Massachusetts" only for businesses in Massachusetts; everywhere else it's just "a web designer".
-    `My name is ${ME.name}, and I'm a web designer${(S.state || 'MA') === 'MA' ? ' here in Massachusetts' : ''}. ${intro}`,
+    opener,
     '',
     url,
     '',
-    `It works great on phones, with tap-to-call${S.address ? ', directions' : ''} and ${S.hours?.length ? 'your hours' : 'your services'} right up front.${!S.images?.length && S.stock ? ' The photos are stock for now, and once it\'s yours you can put your own images in their place if you\'d like.' : ''}`,
+    what,
     '',
-    // Why it matters to them (only when they have no working site).
-    ...(S.oldUrl ? [] : [`Most customers look a business up online before they call. This gives them a real site to find, with your services and phone number in one place.`, '']),
-    `If you like it, it's yours for a one-time $${price}. No monthly fees from me, and you don't pay anything until you've seen the finished site and you're happy with it.`,
+    offer,
     '',
     `How it works:`,
-    `1. Reply to this email with "yes" (and any changes you'd like).`,
+    `1. Reply "yes" (and any changes you'd like).`,
     `2. I finish your site and put it online, usually within a day. You take a look, then pay the $${price} by PayPal.`,
     `3. I send you a link that moves the site into your own free account, so it's 100% yours.`,
     '',
-    `Everything happens over email, so there's nothing to schedule. If you'd like a quick call first to make sure I'm a real person, just text me at ${ME.phone} and we'll set one up.`,
-    '',
-    `No pressure at all. If it's not for you, reply "no thanks" and I won't contact you again.`,
+    `Want me to finish it for you?`,
     '',
     ...signature(),
+    '',
+    `P.S. If you'd like a quick call first to make sure I'm a real person, just text me at ${ME.phone}.`,
+    '',
+    `If it's not for you, just reply "no thanks" and I won't contact you again.`,
     // Mailing-address footer only when PITCH_ADDRESS is set (Jameson chose to leave it out on 2026-12-02).
     ...(ME.address ? ['', '--', `One-time offer from ${ME.name}, ${ME.address}.`] : []),
   ].join('\n');
-  return { to: S.pitch?.to, subject: S.oldUrl ? `Free website preview for ${S.name}` : `I built ${S.name} a free website preview`, body, htmlBody: toHtml(body) };
+
+  const first = P.first ? `${P.first}, ` : '';
+  const subject = P.subject || (S.oldUrl
+    ? `${first}${first ? 'a' : 'A'} new website for ${short}`
+    : `${first}I built ${P.dead ? 'a new' : 'a'} website for ${short}`);
+  return { to: P.to, subject, body, htmlBody: toHtml(body), version: PITCH_VERSION };
 }
 
 // After they say yes: the finished site is online; they pay by PayPal, then get the claim link.
@@ -69,7 +112,7 @@ export function finishedEmail(S, liveUrl) {
     '',
     ...signature(),
   ].join('\n');
-  return { to: S.pitch?.to, subject: `Your finished website is ready, ${S.name}`, body, htmlBody: toHtml(body) };
+  return { to: S.pitch?.to, subject: `Your finished website is ready, ${shortName(S)}`, body, htmlBody: toHtml(body) };
 }
 
 // After payment: the link that moves the site into their own free Netlify account.
@@ -87,10 +130,12 @@ export function claimEmail(S, liveUrl, claimUrl) {
     '',
     `Your site: ${liveUrl}`,
     '',
+    `Tip: add that link to your Google Business Profile and your Facebook page, so people who find you there can see it.`,
+    '',
     `Thanks again for your business!`,
     '',
     ME.name,
     ME.phone,
   ].join('\n');
-  return { to: S.pitch?.to, subject: `Your website is yours, ${S.name}`, body, htmlBody: toHtml(body) };
+  return { to: S.pitch?.to, subject: `Your website is yours, ${shortName(S)}`, body, htmlBody: toHtml(body) };
 }

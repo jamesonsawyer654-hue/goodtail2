@@ -113,7 +113,7 @@ p{margin:0 0 1em}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:80px}
 .logo{text-decoration:none;color:var(--ink);min-width:0}
 .logo b{display:block;font:700 27px/1.02 var(--head);color:var(--brand)}.s-work .logo b{text-transform:uppercase}.s-care .logo b{font-weight:800}
-.logo span{display:block;font-size:14px;color:var(--muted);margin-top:4px}
+.logo span{display:block;font-size:14px;color:var(--muted);margin-top:4px}.logo i{font-style:normal}
 .links{display:flex;align-items:center;gap:26px}
 .links a{color:var(--ink);text-decoration:none;font-weight:600;font-size:16px}
 .links a.on{color:var(--brand);text-decoration:underline;text-decoration-color:var(--cta);text-decoration-thickness:3px;text-underline-offset:9px}
@@ -175,7 +175,7 @@ p{margin:0 0 1em}
 }
 @media (max-width:640px){
  .topbar .area{display:none}.topbar .wrap{justify-content:center}
- .nav{min-height:68px}.logo b{font-size:22px}.logo span{font-size:13px}
+ .nav{min-height:68px}.logo b{font-size:22px}.logo span{font-size:13px}.logo .tr{display:none}
  .hero:before{background:rgba(10,12,14,.66)}.hero .row .btn{flex:1 1 100%}
  .facts div{grid-template-columns:1fr;gap:2px}
  .ftr-grid{grid-template-columns:1fr}
@@ -186,7 +186,7 @@ fs.writeFileSync(path.join(OUT, 'style.css'), css);
 if (LIVE) fs.writeFileSync(path.join(OUT, 'robots.txt'), 'User-agent: *\nAllow: /\n');
 
 // ---------- shared pieces ----------
-const banner = LIVE ? '' : `<div class="pv">Website preview made for ${esc(S.name)} by ${esc(ME.name || 'an independent web designer')}. Not the official site yet.${S.oldUrl ? ` <a href="${esc(S.oldUrl)}">Current site</a>.` : ''}${ME.phone ? ` Like it? Just reply to my email, or text <a href="${sms(ME.phone)}">${esc(ME.phone)}</a>.` : ''}</div>`;
+const banner = LIVE ? '' : `<div class="pv">Website preview for ${esc(logo)} by ${esc(ME.name || 'an independent web designer')}, not the official site yet.${S.oldUrl ? ` <a href="${esc(S.oldUrl)}">Current site</a>.` : ''}${ME.phone ? ` Like it? Reply to my email or text <a href="${sms(ME.phone)}">${esc(ME.phone)}</a>.` : ''}</div>`;
 const favicon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="${STYLE === 'care' ? 14 : 6}" fill="${brand}"/><text x="32" y="45" font-family="Arial,Helvetica,sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="${ink(brand)}">${esc((logo.match(/[A-Za-z0-9]/) || ['?'])[0].toUpperCase())}</text></svg>`)}`;
 const ld = JSON.stringify({
   '@context': 'https://schema.org', '@type': 'LocalBusiness', name: S.name, description: S.intro, telephone: S.phone,
@@ -204,7 +204,7 @@ function shell(file, title, desc, body) {
 <script type="application/ld+json">${ld}</script></head><body class="s-${STYLE}">
 ${banner}
 <div class="topbar"><div class="wrap"><span class="area">${esc(areaLine)}</span><a href="${tel(S.phone)}">${callWord} ${esc(S.phone)}</a></div></div>
-<header class="hdr"><div class="wrap nav"><a class="logo" href="index.html"><b>${esc(logo)}</b><span>${esc(trade)} · ${esc(where)}</span></a>
+<header class="hdr"><div class="wrap nav"><a class="logo" href="index.html"><b>${esc(logo)}</b><span><i class="tr">${esc(trade)} · </i>${esc(where)}</span></a>
 <nav class="links" id="nav" aria-label="Main">${nav}<a class="btn cta" href="${tel(S.phone)}">${esc(callBtn)}</a></nav>
 <button class="menu" aria-expanded="false" aria-controls="nav" onclick="var n=document.getElementById('nav');this.setAttribute('aria-expanded',n.classList.toggle('open'))">Menu</button></div></header>
 <main>${body}</main>

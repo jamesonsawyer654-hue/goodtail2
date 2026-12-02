@@ -25,6 +25,18 @@ Every preview page says it is a preview by the sender and not the official site,
 Previews are draft deploys on one shared Netlify site, so they don't spend the free plan's monthly
 credits (production deploys cost 15 of the 300 a month, and running out pauses every site).
 
+## When someone says yes (we host nothing)
+
+1. `NODE_USE_ENV_PROXY=1 node outreach/handoff.mjs publish <slug>` builds the
+   finished site (no preview banner, visible to Google), puts it online as its own Netlify site and writes
+   `leads/<slug>/finished-email.json`: "here's your finished site, pay the $200 by PayPal".
+2. After the PayPal payment arrives: `node outreach/handoff.mjs claim <slug>` writes `leads/<slug>/claim-email.json`
+   with their claim link. Clicking it moves the site into their own free Netlify account; it's theirs, we're done.
+
+Claim links need a Netlify OAuth app made by the same Netlify user as the API token, saved in the cloud
+environment's settings as `NETLIFY_OAUTH_CLIENT_ID` and `NETLIFY_OAUTH_CLIENT_SECRET`. The PayPal.me link goes in
+`me.env` as `PITCH_PAYPAL`.
+
 ## Your details
 
 `outreach/me.env` (git-ignored, since this repo is public):

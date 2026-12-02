@@ -8,7 +8,9 @@ import { ME } from './lib/me.mjs';
 const ROOT = new URL('.', import.meta.url).pathname;
 const slug = process.argv[2];
 const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'leads', slug, 'site.json'), 'utf8'));
-const OUT = path.join(ROOT, 'sites', slug);
+// --live builds the finished version the owner gets (no preview banner, visible to Google) into sites/<slug>-live.
+const LIVE = process.argv.includes('--live');
+const OUT = path.join(ROOT, 'sites', LIVE ? `${slug}-live` : slug);
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'img'), { recursive: true });
 
@@ -131,14 +133,17 @@ footer.site .grid{grid-template-columns:2fr 1fr 1fr}footer.site h4{color:#fff;ma
  body{padding-bottom:70px}.hero{min-height:520px}
 }`;
 fs.writeFileSync(path.join(OUT, 'style.css'), css);
+if (LIVE) fs.writeFileSync(path.join(OUT, 'robots.txt'), 'User-agent: *\nAllow: /\n');
+
+const banner = LIVE ? '' : `<div class="pv">Website preview made for ${esc(S.name)} by ${esc(ME.name || 'an independent web designer')}. Not the official site.${S.oldUrl ? ` <a href="${esc(S.oldUrl)}">Current site</a>` : ''}${ME.phone ? ` · Like it? Call or text ${esc(ME.first)} at <a href="${tel(ME.phone)}">${esc(ME.phone)}</a>` : ''}</div>`;
 
 function shell(file, title, body) {
   const nav = pages.map(([f, l]) => `<a href="${f}"${f === file ? ' class="on"' : ''}>${esc(l)}</a>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><meta name="description" content="${esc(S.metaDescription || S.tagline)}"><meta name="robots" content="noindex,nofollow">
+<title>${esc(title)}</title><meta name="description" content="${esc(S.metaDescription || S.tagline)}">${LIVE ? '' : '<meta name="robots" content="noindex,nofollow">'}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
-<div class="pv">Website preview made for ${esc(S.name)} by ${esc(ME.name || 'an independent web designer')}. Not the official site.${S.oldUrl ? ` <a href="${esc(S.oldUrl)}">Current site</a>` : ''}${ME.phone ? ` · Like it? Call or text ${esc(ME.first)} at <a href="${tel(ME.phone)}">${esc(ME.phone)}</a>` : ''}</div>
+${banner}
 <header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark">${esc(initials)}</span><span>${esc(S.name)}<small>${esc(S.subtitle || S.city + ', ' + (S.state || 'MA'))}</small></span></a>
 <nav class="links" id="nav">${nav}<a class="btn" href="${tel(S.phone)}">Call ${esc(S.phone)}</a></nav>
 <a class="btn" href="${tel(S.phone)}">Call ${esc(S.phone)}</a><button class="menu" aria-label="Menu" onclick="document.getElementById('nav').classList.toggle('open')">&#9776;</button></div></header>
@@ -147,7 +152,7 @@ function shell(file, title, body) {
 <div><div class="brand" style="color:#fff">${esc(S.name)}</div><p>${esc(S.footerBlurb || S.tagline)}</p></div>
 <div><h4>${S.address ? 'Visit' : 'Contact'}</h4>${esc(where)}<br><a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? `<br><a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}</div>
 <div><h4>Pages</h4>${pages.map(([f, l]) => `<a href="${f}">${esc(l)}</a>`).join('<br>')}</div></div>
-<div class="fine">© ${new Date().getFullYear()} ${esc(S.name)} · Preview concept, not yet live${usingStock ? ' · Photos are stock placeholders' : ''}</div></div></footer>
+<div class="fine">© ${new Date().getFullYear()} ${esc(S.name)}${LIVE ? '' : ` · Preview concept, not yet live${usingStock ? ' · Photos are stock placeholders' : ''}`}</div></div></footer>
 <div class="callbar"><a class="btn" href="${tel(S.phone)}">Call</a><a class="btn alt" href="contact.html">${S.address ? 'Directions' : 'Contact'}</a></div>
 </body></html>`;
 }

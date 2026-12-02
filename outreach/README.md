@@ -22,7 +22,7 @@ an honest offer: the site is theirs for a one-time $200.
    (`node outreach/email.mjs <slug>...` rewrites an unsent email after changing `me.env`, without republishing.)
 4. Send that email from Gmail with both `body` and `htmlBody` from email.json (the HTML version shows the preview link
    cleanly). Before sending, search Gmail `in:sent to:<address>`: each business gets one pitch.
-5. One follow-up, never more (Jameson approved it on 2026-12-02): `node outreach/followup.mjs` lists leads pitched 5+
+5. One follow-up, never more (Jameson approved it on 2026-12-02): `node outreach/followup.mjs` lists up to 15 leads a day (oldest first, so they go out spread over days) pitched 5+
    days ago with no reply, bounce, opt-out or sale, and writes `followup.json` ("just following up in case my last email
    got buried", the link, $200 and pay-once-happy, reply "yes", "no thanks" opt-out). Read the Gmail thread first
    (`threadId`; when it's null, find the pitch with `in:sent to:<address>`) and skip anyone who replied. Send it in

@@ -37,9 +37,8 @@ export function pitchEmail(S, url) {
     'Thanks,',
     ME.name,
     ME.phone,
-    '',
-    '--',
-    `One-time offer from ${ME.name}${ME.address ? `, ${ME.address}` : ''}.`,
+    // Mailing-address footer only when PITCH_ADDRESS is set (Jameson chose to leave it out on 2026-12-02).
+    ...(ME.address ? ['', '--', `One-time offer from ${ME.name}, ${ME.address}.`] : []),
   ].join('\n');
   return { to: P.to, subject: S.oldUrl ? `Free website preview for ${S.name}` : `I built ${S.name} a free website preview`, body };
 }

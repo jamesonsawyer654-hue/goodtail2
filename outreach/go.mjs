@@ -17,7 +17,7 @@ if (!check.startsWith('OK')) { console.error(check); process.exit(1); }
 const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'leads', slug, 'site.json'), 'utf8'));
 const url = await deploy(slug, S.alias || slug);
 const email = pitchEmail(S, url);
-const missing = ['name', 'phone', 'address'].filter((k) => !ME[k]);
+const missing = ['name', 'phone'].filter((k) => !ME[k]);
 const emailFile = path.join(ROOT, 'leads', slug, 'email.json');
 const sentAt = fs.existsSync(emailFile) ? JSON.parse(fs.readFileSync(emailFile, 'utf8')).sentAt : undefined;
 fs.writeFileSync(emailFile, JSON.stringify({ ...email, url, ...(sentAt ? { sentAt } : {}) }, null, 2));

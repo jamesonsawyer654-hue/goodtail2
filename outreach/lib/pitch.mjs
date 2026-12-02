@@ -139,3 +139,24 @@ export function claimEmail(S, liveUrl, claimUrl) {
   ].join('\n');
   return { to: S.pitch?.to, subject: `Your website is yours, ${shortName(S)}`, body, htmlBody: toHtml(body) };
 }
+
+// One short follow-up, sent in the same Gmail thread about 5 days after the pitch when there's been no reply
+// (Jameson approved one follow-up on 2026-12-02). Same rules: $200 one-time, no discount, "no thanks" opt-out.
+export function followUpEmail(S, url, originalSubject) {
+  const price = ME.price || '200';
+  const body = [
+    greet(S),
+    '',
+    `Just following up in case my last email got buried. Here's the website I built for ${shortName(S)}:`,
+    '',
+    url,
+    '',
+    `It's yours for a one-time $${price}, and you only pay once the finished site is online and you're happy with it. If you'd like it, just reply "yes" and I'll finish it, usually within a day.`,
+    '',
+    ...signature(),
+    '',
+    `If it's not for you, just reply "no thanks" and I won't contact you again.`,
+  ].join('\n');
+  const subject = /^re:/i.test(originalSubject || '') ? originalSubject : `Re: ${originalSubject}`;
+  return { to: S.pitch?.to, subject, body, htmlBody: toHtml(body) };
+}

@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { ME } from './lib/me.mjs';
 
 const ROOT = new URL('.', import.meta.url).pathname;
 const slug = process.argv[2];
@@ -11,24 +12,22 @@ const OUT = path.join(ROOT, 'sites', slug);
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'img'), { recursive: true });
 
-// Download images so the preview never hot-links the old site.
+// Download images so the preview never hot-links the old site; crop baked-in text away,
+// shrink to 1600px and re-encode as JPEG so pages stay light on phones (and on Netlify bandwidth).
 async function grab(spec, i) {
   const url = typeof spec === 'string' ? spec : spec?.url;
   if (!url) return null;
-  if (!/^https?:/.test(url)) return url;
-  const ext = (url.split('?')[0].match(/\.(jpe?g|png|webp|gif)$/i)?.[1] || 'jpg').toLowerCase();
-  const name = `p${i}.${ext}`;
-  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' } });
-  if (!r.ok) { console.warn('image failed', url, r.status); return null; }
-  const file = path.join(OUT, 'img', name);
-  fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
-  if (spec.crop) { // [x, y, w, h] in source pixels: cut away text baked into old slider images
-    const [x, y, w, h] = spec.crop;
-    execFileSync('python3', ['-c', `from PIL import Image;Image.open('${file}').convert('RGB').crop((${x},${y},${x + w},${y + h})).save('${file.replace(/\.\w+$/, '.jpg')}',quality=88)`]);
-    if (!file.endsWith('.jpg')) fs.rmSync(file);
-    return `img/p${i}.jpg`;
-  }
-  return `img/${name}`;
+  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' } }).catch(() => null);
+  if (!r?.ok) { console.warn('image failed', url, r?.status); return null; }
+  const raw = path.join(OUT, 'img', `raw${i}`);
+  const out = path.join(OUT, 'img', `p${i}.jpg`);
+  fs.writeFileSync(raw, Buffer.from(await r.arrayBuffer()));
+  const c = (spec?.crop || []).map(Number);
+  const crop = c.length === 4 ? `.crop((${c[0]},${c[1]},${c[0] + c[2]},${c[1] + c[3]}))` : '';
+  try {
+    execFileSync('python3', ['-I', '-c', `import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert('RGB')${crop}\nim.thumbnail((1600,1600))\nim.save(sys.argv[2],quality=82,optimize=True)`, raw, out]);
+  } catch { console.warn('image unreadable', url); return null; } finally { fs.rmSync(raw, { force: true }); }
+  return `img/p${i}.jpg`;
 }
 const imgs = [];
 for (const [i, u] of (S.images || []).entries()) imgs.push(await grab(u, i));
@@ -36,6 +35,11 @@ const hero = imgs[0];
 
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const tel = (p) => 'tel:+1' + p.replace(/\D/g, '').slice(-10);
+// A photo, or for businesses with no usable photos a colored panel with real facts instead of stock images.
+const photo = (src, alt, i, [title, text]) => src
+  ? `<div class="ph"><img src="${src}" alt="${esc(alt)}" loading="lazy"></div>`
+  : `<div class="ph panel v${i % 3}"><div><b>${esc(title)}</b><span>${esc(text)}</span></div></div>`;
+const where = S.address || `${S.city}, ${S.state || 'MA'}`;
 const pages = [['index.html', 'Home'], ['services.html', S.servicesLabel || 'Services'], ['about.html', 'About'], ['contact.html', 'Contact']];
 
 const css = `
@@ -84,6 +88,12 @@ footer.site{background:#161a18;color:#c9cec9;padding:56px 0 30px;font-size:15px}
 footer.site .grid{grid-template-columns:2fr 1fr 1fr}footer.site h4{color:#fff;margin:0 0 12px;font-size:15px}
 .fine{border-top:1px solid #2c322f;margin-top:36px;padding-top:20px;font-size:13px;color:#8b928d}
 .callbar{display:none}
+.rv{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.hero.noimg{background:radial-gradient(900px 420px at 85% 0%,rgba(255,255,255,.16),transparent 60%),linear-gradient(135deg,var(--accent),#0f1311)}
+.panel{display:flex;align-items:flex-end;padding:30px;color:#fff;background:linear-gradient(135deg,var(--accent),#151a17)}
+.panel.v1{background:radial-gradient(500px 300px at 90% 10%,rgba(255,255,255,.18),transparent 60%),linear-gradient(160deg,var(--accent-2),var(--accent))}
+.panel.v2{background:linear-gradient(200deg,#1b1f1d,var(--accent))}
+.panel b{display:block;font:700 clamp(24px,3vw,34px)/1.1 'Fraunces',Georgia,serif;margin-bottom:8px}.panel span{opacity:.88;font-size:15px}
 @media (max-width:900px){.g3,.g4{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}footer.site .grid{grid-template-columns:1fr}}
 @media (max-width:720px){
  .links{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;background:var(--bg);padding:12px 20px 20px;border-bottom:1px solid var(--line);gap:4px}
@@ -100,35 +110,35 @@ function shell(file, title, body) {
 <title>${esc(title)}</title><meta name="description" content="${esc(S.metaDescription || S.tagline)}"><meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
-<div class="pv">Website preview concept for ${esc(S.name)}, made by Jameson Sawyer. Not the official site. <a href="${esc(S.oldUrl)}">Current site</a></div>
+<div class="pv">Website preview made for ${esc(S.name)} by ${esc(ME.name || 'an independent web designer')}. Not the official site.${S.oldUrl ? ` <a href="${esc(S.oldUrl)}">Current site</a>` : ''}${ME.phone ? ` · Like it? Call or text ${esc(ME.first)} at <a href="${tel(ME.phone)}">${esc(ME.phone)}</a>` : ''}</div>
 <header><div class="wrap nav"><a class="brand" href="index.html">${esc(S.name)}<small>${esc(S.subtitle || S.city + ', ' + (S.state || 'MA'))}</small></a>
 <nav class="links" id="nav">${nav}<a class="btn" href="${tel(S.phone)}">Call ${esc(S.phone)}</a></nav>
 <a class="btn" href="${tel(S.phone)}">Call ${esc(S.phone)}</a><button class="menu" aria-label="Menu" onclick="document.getElementById('nav').classList.toggle('open')">&#9776;</button></div></header>
 <main>${body}</main>
 <footer class="site"><div class="wrap"><div class="grid">
 <div><div class="brand" style="color:#fff">${esc(S.name)}</div><p>${esc(S.footerBlurb || S.tagline)}</p></div>
-<div><h4>Visit</h4>${esc(S.address)}<br><a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? `<br><a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}</div>
+<div><h4>${S.address ? 'Visit' : 'Contact'}</h4>${esc(where)}<br><a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? `<br><a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}</div>
 <div><h4>Pages</h4>${pages.map(([f, l]) => `<a href="${f}">${esc(l)}</a>`).join('<br>')}</div></div>
 <div class="fine">© ${new Date().getFullYear()} ${esc(S.name)} · Preview concept, not yet live</div></div></footer>
-<div class="callbar"><a class="btn" href="${tel(S.phone)}">Call</a><a class="btn alt" href="contact.html">Directions</a></div>
+<div class="callbar"><a class="btn" href="${tel(S.phone)}">Call</a><a class="btn alt" href="contact.html">${S.address ? 'Directions' : 'Contact'}</a></div>
 </body></html>`;
 }
 
 const bandHtml = `<section><div class="wrap"><div class="band"><div><h2>${esc(S.ctaTitle || 'Ready when you are.')}</h2><p style="margin:6px 0 0;opacity:.9">${esc(S.ctaText || '')}</p></div><div class="cta" style="margin:0"><a class="btn light" href="${tel(S.phone)}">Call ${esc(S.phone)}</a><a class="btn alt" style="color:#fff!important" href="contact.html">Contact us</a></div></div></div></section>`;
-const reviewsHtml = S.reviews?.length ? `<section class="alt-bg"><div class="wrap"><span class="eyebrow">What customers say</span><h2>${S.rating ? `<span class="stars">★★★★★</span> ${esc(S.rating)}` : 'Kind words'}</h2>
-<div class="grid g3" style="margin-top:28px">${S.reviews.map((r) => `<blockquote class="card quote" style="margin:0">“${esc(r.text)}”<footer>${esc(r.author)}</footer></blockquote>`).join('')}</div></div></section>` : '';
+const reviewsHtml = S.reviews?.length ? `<section class="alt-bg"><div class="wrap"><span class="eyebrow">What customers say</span><h2>${S.stars ? `<span class="stars">${'★'.repeat(S.stars)}</span> ` : ''}${esc(S.rating || 'Kind words')}</h2>
+<div class="grid rv" style="margin-top:28px">${S.reviews.map((r) => `<blockquote class="card quote" style="margin:0">“${esc(r.text)}”<footer>${esc(r.author)}</footer></blockquote>`).join('')}</div></div></section>` : '';
 
 // HOME
 fs.writeFileSync(path.join(OUT, 'index.html'), shell('index.html', `${S.name} | ${S.tagline}`, `
-<section class="hero" style="background-image:url('${hero}');padding:0"><div class="wrap"><span class="eyebrow">${esc(S.eyebrow || '')}</span><h1>${esc(S.headline)}</h1><p class="lead">${esc(S.intro)}</p>
+<section class="hero${hero ? '' : ' noimg'}" style="${hero ? `background-image:url('${hero}');` : ''}padding:0"><div class="wrap"><span class="eyebrow">${esc(S.eyebrow || '')}</span><h1>${esc(S.headline)}</h1><p class="lead">${esc(S.intro)}</p>
 <div class="cta"><a class="btn" href="${tel(S.phone)}">Call ${esc(S.phone)}</a><a class="btn light" href="services.html">${esc(S.heroSecondary || 'See what we do')}</a></div></div></section>
 ${S.stats ? `<div class="wrap"><div class="stats">${S.stats.map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</div></div>` : ''}
 <section><div class="wrap"><span class="eyebrow">${esc(S.highlightsEyebrow || 'Why locals choose us')}</span><h2>${esc(S.highlightsTitle)}</h2>
 <div class="grid g3" style="margin-top:28px">${S.highlights.map((h) => `<div class="card"><h3>${esc(h.title)}</h3><p>${esc(h.text)}</p></div>`).join('')}</div></div></section>
 <section class="alt-bg"><div class="wrap split"><div><span class="eyebrow">${esc(S.servicesLabel || 'Services')}</span><h2>${esc(S.servicesTitle)}</h2><p>${esc(S.servicesIntro)}</p>
 <ul class="tags">${S.services.map((s) => `<li>${esc(s.title)}</li>`).join('')}</ul><div class="cta"><a class="btn" href="services.html">${esc(S.servicesLabel || 'All services')}</a></div></div>
-<div class="ph"><img src="${imgs[1] || hero}" alt="${esc(S.name)}" loading="lazy"></div></div></section>
-${S.feature ? `<section><div class="wrap split"><div class="ph"><img src="${imgs[2] || hero}" alt="${esc(S.feature.title)}" loading="lazy"></div><div><span class="eyebrow">${esc(S.feature.eyebrow || '')}</span><h2>${esc(S.feature.title)}</h2><p>${esc(S.feature.text)}</p>${S.feature.link ? `<div class="cta"><a class="btn alt" href="${S.feature.link[1]}">${esc(S.feature.link[0])}</a></div>` : ''}</div></div></section>` : ''}
+${photo(imgs[1] || hero, S.name, 1, ['Call ' + S.phone, S.hoursShort || S.subtitle || ''])}</div></section>
+${S.feature ? `<section><div class="wrap split">${photo(imgs[2] || hero, S.feature.title, 2, [S.feature.title, S.feature.eyebrow || ''])}<div><span class="eyebrow">${esc(S.feature.eyebrow || '')}</span><h2>${esc(S.feature.title)}</h2><p>${esc(S.feature.text)}</p>${S.feature.link ? `<div class="cta"><a class="btn alt" href="${S.feature.link[1]}">${esc(S.feature.link[0])}</a></div>` : ''}</div></div></section>` : ''}
 ${reviewsHtml}${bandHtml}`));
 
 // SERVICES
@@ -142,19 +152,19 @@ ${bandHtml}`));
 // ABOUT
 fs.writeFileSync(path.join(OUT, 'about.html'), shell('about.html', `About | ${S.name}`, `
 <div class="wrap page-head"><span class="eyebrow">Our story</span><h1>${esc(S.about.title)}</h1></div>
-<section style="padding-top:20px"><div class="wrap split"><div>${S.about.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}</div><div class="ph"><img src="${imgs[3] || imgs[1] || hero}" alt="${esc(S.name)}" loading="lazy"></div></div></section>
+<section style="padding-top:20px"><div class="wrap split"><div>${S.about.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}</div>${photo(imgs[3] || imgs[1] || hero, S.name, 0, [S.name, S.subtitle || ''])}</div></section>
 ${S.values ? `<section class="alt-bg"><div class="wrap"><h2>What we stand for</h2><div class="grid g3" style="margin-top:24px">${S.values.map((h) => `<div class="card"><h3>${esc(h.title)}</h3><p>${esc(h.text)}</p></div>`).join('')}</div></div></section>` : ''}
 ${reviewsHtml}${bandHtml}`));
 
 // CONTACT
-const mapQ = encodeURIComponent(`${S.name}, ${S.address}`);
+const mapQ = encodeURIComponent(S.address ? `${S.name}, ${S.address}` : where);
 fs.writeFileSync(path.join(OUT, 'contact.html'), shell('contact.html', `Contact | ${S.name}`, `
 <div class="wrap page-head"><span class="eyebrow">Contact</span><h1>${esc(S.contactTitle || 'Come see us, or give us a call.')}</h1><p>${esc(S.contactIntro || '')}</p></div>
 <section style="padding-top:20px"><div class="wrap split" style="align-items:stretch"><div class="grid" style="align-content:start">
 <div class="card"><h3>Call</h3><p><a href="${tel(S.phone)}" style="font-size:22px;font-weight:600">${esc(S.phone)}</a>${S.phoneAlt ? `<br>${esc(S.phoneAlt)}` : ''}</p></div>
 ${S.email ? `<div class="card"><h3>Email</h3><p>${[S.email, ...(S.otherEmails || [])].map((e) => `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join('<br>')}</p></div>` : ''}
-<div class="card"><h3>Address</h3><p>${esc(S.address)}<br><a href="https://www.google.com/maps/search/?api=1&query=${mapQ}">Get directions →</a></p></div>
-<div class="card"><h3>Hours</h3><table class="hours">${S.hours.map(([d, h]) => `<tr><td>${esc(d)}</td><td>${esc(h)}</td></tr>`).join('')}</table>${S.hoursNote ? `<p class="note" style="margin-top:14px">${esc(S.hoursNote)}</p>` : ''}</div>
+<div class="card"><h3>${S.address ? 'Address' : 'Service area'}</h3><p>${esc(S.address || (S.areas ? S.areas.join(', ') : where))}${S.address ? `<br><a href="https://www.google.com/maps/search/?api=1&query=${mapQ}">Get directions →</a>` : ''}</p></div>
+${S.hours?.length ? `<div class="card"><h3>Hours</h3><table class="hours">${S.hours.map(([d, h]) => `<tr><td>${esc(d)}</td><td>${esc(h)}</td></tr>`).join('')}</table>${S.hoursNote ? `<p class="note" style="margin-top:14px">${esc(S.hoursNote)}</p>` : ''}</div>` : ''}
 </div><iframe class="map" loading="lazy" title="Map" src="https://www.google.com/maps?q=${mapQ}&output=embed"></iframe></div></section>`));
 
 console.log('built', OUT, fs.readdirSync(OUT));

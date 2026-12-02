@@ -1,20 +1,36 @@
 # Website preview outreach
 
-Finds local businesses with outdated websites, builds each a free 4-page preview site,
-publishes it to Netlify and sends the owner an honest note with the link.
+Finds Massachusetts businesses with an outdated website (or none at all, but a public email),
+builds each one a free 4-page preview site from its own public info, and emails the owner
+an honest offer: the site is theirs for a one-time $200.
 
-1. `node outreach/audit.mjs <url>...`: scores how outdated each site is, saves content + screenshots to `leads/<slug>/`
-2. Write `leads/<slug>/site.json` (content from their own site and real reviews only) and `pitch.txt`
-3. `node outreach/build.mjs <slug>`: builds `sites/<slug>/` (every page has a "preview concept" banner and `noindex`)
-4. `node outreach/check.mjs <slug>`: desktop + phone screenshots; fails on sideways scroll, broken images, dead links
-5. `NODE_USE_ENV_PROXY=1 node outreach/deploy.mjs <slug>`: publishes to Netlify, public link in `leads/<slug>/deploy.json`
-6. `node outreach/send.mjs <slug> <contact-page-url> [--send]`: fills their contact form (dry run without `--send`).
-   Stops on a visible CAPTCHA or required fields it can't fill honestly. Never contacts the same business twice (`leads/ledger.json`).
+## One business, one command
 
-Your contact details live in `outreach/me.env` (git-ignored):
+1. Find a lead. For a business with a website, `node outreach/audit.mjs <url>` scores how dated it is and
+   saves its content and screenshots to `leads/<slug>/`. Businesses with no website come from their
+   Facebook page, Google listing or directories.
+2. Write `leads/<slug>/site.json`: only facts from the business's own pages, listings and real reviews.
+   `images` may be empty; the design then uses colored panels instead of photos (never stock photos).
+   `pitch.to` is the business email; `pitch.intro` optionally replaces the email's opening line.
+3. `NODE_USE_ENV_PROXY=1 node outreach/go.mjs <slug>` builds the site, checks it on desktop and phone,
+   publishes it to `https://<slug>--sawyer-web-previews.netlify.app`, and prints the email.
+4. Send that email from Gmail. Before sending, search Gmail `in:sent to:<address>`: each business is
+   contacted once, never followed up.
+
+Every preview page says it is a preview by the sender and not the official site, and is hidden from Google.
+Previews are draft deploys on one shared Netlify site, so they don't spend the free plan's monthly
+credits (production deploys cost 15 of the 300 a month, and running out pauses every site).
+
+## Your details
+
+`outreach/me.env` (git-ignored, since this repo is public):
 ```
 PITCH_NAME=Your Name
-PITCH_EMAIL=you@example.com
 PITCH_PHONE=555-555-0100
+PITCH_PRICE=200
+PITCH_ADDRESS=Mailing address for the email footer (required by law in sales email; a PO box is fine)
+PITCH_EMAIL=Only needed for send.mjs (contact forms)
 ```
-`leads/`, `sites/` and `me.env` are git-ignored because this repo is public.
+
+`send.mjs` fills a business's own contact form instead of emailing (dry run unless `--send`); it stops at any
+visible CAPTCHA. `leads/` and `sites/` are git-ignored working files.

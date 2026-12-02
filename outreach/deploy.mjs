@@ -1,41 +1,64 @@
-// Usage: NODE_USE_ENV_PROXY=1 node outreach/deploy.mjs <slug>   (proxy env var is required so the token gets injected)
-// Publishes outreach/sites/<slug> to Netlify (creates the site once, re-deploys after).
-// The Netlify token is injected by the environment's network proxy; no key is read here.
+// Usage: NODE_USE_ENV_PROXY=1 node outreach/deploy.mjs <slug> [link-name]
+// Publishes outreach/sites/<slug> as its own preview link on ONE shared Netlify site:
+//   https://<link-name>--<SITE>.netlify.app
+// These are draft ("branch") deploys: unlike production deploys they don't spend the free plan's
+// monthly credits, and every business keeps its own link. Nothing is stored locally, so this keeps
+// working after the container is reset. The Netlify token is injected by the network proxy.
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 
-const ROOT = new URL('.', import.meta.url).pathname;
-const slug = process.argv[2];
-const dir = path.join(ROOT, 'sites', slug);
-const metaFile = path.join(ROOT, 'leads', slug, 'deploy.json');
+export const SITE = 'sawyer-web-previews';
 const API = 'https://api.netlify.com/api/v1';
 const H = { authorization: 'Bearer proxy-injected' };
+async function api(p, opts = {}) {
+  const r = await fetch(API + p, { ...opts, headers: { ...H, ...(opts.headers || {}) } });
+  if (!r.ok) throw new Error(`${opts.method || 'GET'} ${p} -> ${r.status} ${(await r.text()).slice(0, 300)}`);
+  return r.status === 204 ? null : r.json();
+}
+const json = (method, body) => ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-let meta = fs.existsSync(metaFile) ? JSON.parse(fs.readFileSync(metaFile, 'utf8')) : null;
-if (!meta) {
-  const base = slug.replace(/-(is|a|family|owned|retail|services)\b.*$/, '').slice(0, 30).replace(/-$/, '');
-  const name = `${base}-preview-${Math.random().toString(36).slice(2, 6)}`;
-  const r = await fetch(`${API}/sites`, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ name }) });
-  if (!r.ok) throw new Error(`create site ${r.status} ${await r.text()}`);
-  const s = await r.json();
-  meta = { siteId: s.id, name: s.name, url: s.ssl_url || s.url };
-  // The Netlify team requires a login to view sites by default; previews must be public.
-  await fetch(`${API}/sites/${s.id}`, { method: 'PATCH', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ sso_login_context: 'non_production', sso_login: false }) });
+export async function previewSite() {
+  let site = (await api(`/sites?name=${SITE}&filter=all&per_page=100`)).find((s) => s.name === SITE);
+  if (!site) {
+    site = await api('/sites', json('POST', { name: SITE }));
+    // The team default requires a Netlify login to view anything; previews must be public.
+    await api(`/sites/${site.id}`, json('PATCH', { sso_login_context: 'non_production', sso_login: false }));
+  }
+  return site;
 }
-const zip = path.join(ROOT, 'leads', slug, 'site.zip');
-fs.rmSync(zip, { force: true });
-execFileSync('zip', ['-qr', zip, '.'], { cwd: dir });
-const d = await fetch(`${API}/sites/${meta.siteId}/deploys`, { method: 'POST', headers: { ...H, 'content-type': 'application/zip' }, body: fs.readFileSync(zip) });
-if (!d.ok) throw new Error(`deploy ${d.status} ${await d.text()}`);
-const dep = await d.json();
-for (let i = 0; i < 30; i++) {
-  const s = await (await fetch(`${API}/deploys/${dep.id}`, { headers: H })).json();
-  if (s.state === 'ready') break;
-  if (s.state === 'error') throw new Error('deploy error ' + s.error_message);
-  await new Promise((r) => setTimeout(r, 2000));
+
+export async function deploy(slug, alias = slug) {
+  alias = alias.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const dir = path.join(new URL('.', import.meta.url).pathname, 'sites', slug);
+  const files = {};
+  const bySha = {};
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
+    const f = path.join(d, e.name);
+    if (e.isDirectory()) return walk(f);
+    const sha = crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex');
+    files['/' + path.relative(dir, f).split(path.sep).join('/')] = sha;
+    bySha[sha] = f;
+  });
+  walk(dir);
+  const site = await previewSite();
+  const dep = await api(`/sites/${site.id}/deploys`, json('POST', { files, draft: true, branch: alias }));
+  for (const sha of dep.required || []) {
+    const rel = Object.keys(files).find((k) => files[k] === sha);
+    await api(`/deploys/${dep.id}/files${rel.split('/').map(encodeURIComponent).join('/')}`, {
+      method: 'PUT', headers: { 'content-type': 'application/octet-stream' }, body: fs.readFileSync(bySha[sha]),
+    });
+  }
+  let state;
+  for (let i = 0; i < 45 && state !== 'ready'; i++) {
+    state = (await api(`/deploys/${dep.id}`)).state;
+    if (state === 'error') throw new Error('Netlify deploy failed');
+    if (state !== 'ready') await new Promise((r) => setTimeout(r, 2000));
+  }
+  const url = `https://${alias}--${site.name}.netlify.app`;
+  const live = await fetch(url);
+  if (live.status !== 200) throw new Error(`Preview not reachable (${live.status}): ${url}`);
+  return url;
 }
-meta.deployedAt = new Date().toISOString();
-fs.writeFileSync(metaFile, JSON.stringify(meta, null, 2));
-const live = await fetch(meta.url);
-console.log(`${live.status === 200 ? 'LIVE' : 'NOT LIVE (' + live.status + ')'}: ${meta.url}`);
+
+if (import.meta.url === `file://${process.argv[1]}`) console.log('LIVE:', await deploy(process.argv[2], process.argv[3]));

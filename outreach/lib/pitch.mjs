@@ -20,7 +20,7 @@ export function pitchEmail(S, url) {
     '',
     url,
     '',
-    `It works great on phones, with tap-to-call${S.address ? ', directions' : ''} and ${S.hours?.length ? 'your hours' : 'your services'} right up front.${!S.images?.length && S.stock ? ' The photos are stock for now, and we can swap in your own.' : ''}`,
+    `It works great on phones, with tap-to-call${S.address ? ', directions' : ''} and ${S.hours?.length ? 'your hours' : 'your services'} right up front.${!S.images?.length && S.stock ? ' The photos are stock for now, and once it\'s yours you can put your own images in their place if you\'d like.' : ''}`,
     '',
     // Why it matters to them (only when they have no working site).
     ...(S.oldUrl ? [] : [`Most customers look a business up online before they call. This gives them a real site to find, with your services and phone number in one place.`, '']),

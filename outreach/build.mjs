@@ -95,7 +95,7 @@ section{padding:80px 0}.alt-bg{background:#f1eee7}
 .card p{color:var(--muted);margin:0}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:-44px;position:relative;z-index:2}
 .stat{background:#fff;border-radius:var(--r);padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.08);text-align:center}
-.stat b{display:block;font:700 30px 'Fraunces',serif;color:var(--accent)}.stat span{font-size:14px;color:var(--muted)}
+.stat b{display:block;font:700 clamp(22px,6vw,30px) 'Fraunces',serif;color:var(--accent)}.stat span{font-size:14px;color:var(--muted)}
 .split{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center}
 .ph{border-radius:var(--r);overflow:hidden;aspect-ratio:4/3;background:#ddd}.ph img{width:100%;height:100%;object-fit:cover}
 .tags{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:14px 0 0;list-style:none}.tags li{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px}

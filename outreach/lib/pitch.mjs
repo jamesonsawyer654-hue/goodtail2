@@ -7,7 +7,7 @@ import { ME } from './me.mjs';
 // through its own redirect, but the reader sees the real link). Send both body and htmlBody.
 export function toHtml(text) {
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return '<div>' + esc(text).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`).replace(/\n/g, '<br>') + '</div>';
+  return '<div>' + esc(text).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u.replace(/^https?:\/\//, '')}</a>`).replace(/\n/g, '<br>') + '</div>';
 }
 
 const greet = (S) => `Hi ${S.pitch?.greeting || S.name + ' team'},`;

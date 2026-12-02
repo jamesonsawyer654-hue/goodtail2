@@ -3,6 +3,13 @@
 // finished site is online, and then the owner claims it into their own free account (we host nothing).
 import { ME } from './me.mjs';
 
+// HTML version of a plain-text email. Links show as their clean address (Gmail may still route the click
+// through its own redirect, but the reader sees the real link). Send both body and htmlBody.
+export function toHtml(text) {
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return '<div>' + esc(text).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`).replace(/\n/g, '<br>') + '</div>';
+}
+
 const greet = (S) => `Hi ${S.pitch?.greeting || S.name + ' team'},`;
 const signature = () => ['Thanks,', ME.name, ME.phone];
 
@@ -39,7 +46,7 @@ export function pitchEmail(S, url) {
     // Mailing-address footer only when PITCH_ADDRESS is set (Jameson chose to leave it out on 2026-12-02).
     ...(ME.address ? ['', '--', `One-time offer from ${ME.name}, ${ME.address}.`] : []),
   ].join('\n');
-  return { to: S.pitch?.to, subject: S.oldUrl ? `Free website preview for ${S.name}` : `I built ${S.name} a free website preview`, body };
+  return { to: S.pitch?.to, subject: S.oldUrl ? `Free website preview for ${S.name}` : `I built ${S.name} a free website preview`, body, htmlBody: toHtml(body) };
 }
 
 // After they say yes: the finished site is online; they pay by PayPal, then get the claim link.
@@ -62,7 +69,7 @@ export function finishedEmail(S, liveUrl) {
     '',
     ...signature(),
   ].join('\n');
-  return { to: S.pitch?.to, subject: `Your finished website is ready, ${S.name}`, body };
+  return { to: S.pitch?.to, subject: `Your finished website is ready, ${S.name}`, body, htmlBody: toHtml(body) };
 }
 
 // After payment: the link that moves the site into their own free Netlify account.
@@ -85,5 +92,5 @@ export function claimEmail(S, liveUrl, claimUrl) {
     ME.name,
     ME.phone,
   ].join('\n');
-  return { to: S.pitch?.to, subject: `Your website is yours, ${S.name}`, body };
+  return { to: S.pitch?.to, subject: `Your website is yours, ${S.name}`, body, htmlBody: toHtml(body) };
 }

@@ -1,6 +1,6 @@
 # Website preview outreach
 
-Finds Massachusetts businesses with an outdated website (or none at all, but a public email),
+Finds US businesses with an outdated website (or none at all, but a public email),
 builds each one a free 4-page preview site from its own public info, and emails the owner
 an honest offer: the site is theirs for a one-time $200.
 
@@ -12,6 +12,7 @@ an honest offer: the site is theirs for a one-time $200.
 2. Write `leads/<slug>/site.json`: only facts from the business's own pages, listings and real reviews.
    `images` may be empty; the design then uses colored panels instead of photos (never stock photos).
    `pitch.to` is the business email; `pitch.intro` optionally replaces the email's opening line.
+   Set `state` (two letters): the email says "here in Massachusetts" only when it is `MA`.
 3. `NODE_USE_ENV_PROXY=1 node outreach/go.mjs <slug>` builds the site, checks it on desktop and phone,
    publishes it to `https://<slug>--sawyer-web-previews.netlify.app`, and prints the email.
    (`node outreach/email.mjs <slug>...` rewrites the email after changing `me.env`, without republishing.)

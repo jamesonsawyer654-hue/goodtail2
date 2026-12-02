@@ -16,7 +16,8 @@ export function pitchEmail(S, url) {
   const body = [
     `Hi ${P.greeting || S.name + ' team'},`,
     '',
-    `My name is ${ME.name}, and I'm a web designer here in Massachusetts. ${intro}`,
+    // "here in Massachusetts" only for businesses in Massachusetts; everywhere else it's just "a web designer".
+    `My name is ${ME.name}, and I'm a web designer${(S.state || 'MA') === 'MA' ? ' here in Massachusetts' : ''}. ${intro}`,
     '',
     url,
     '',
@@ -27,7 +28,7 @@ export function pitchEmail(S, url) {
     `1. We hop on a quick call first, so you know you're dealing with a real person and can ask me anything.`,
     domainStep,
     `3. I put your new site live.`,
-    `4. You pay the $${price} only after it's live and you're happy with it, through a PayPal invoice so we both get a receipt.`,
+    `4. You pay the $${price} only after it's live and you're happy with it.`,
     '',
     `Just reply here or call/text me at ${ME.phone}.`,
     '',

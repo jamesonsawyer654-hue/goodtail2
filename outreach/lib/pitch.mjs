@@ -21,7 +21,7 @@ export function pitchEmail(S, url) {
     '',
     url,
     '',
-    `It works great on phones, with tap-to-call${S.address ? ', directions' : ''} and ${S.hours?.length ? 'your hours' : 'your services'} right up front.`,
+    `It works great on phones, with tap-to-call${S.address ? ', directions' : ''} and ${S.hours?.length ? 'your hours' : 'your services'} right up front.${!S.images?.length && S.stock ? ' The photos are stock for now, and we can swap in your own.' : ''}`,
     '',
     `If you like it, it's yours for a one-time $${price}. Here's how I keep it safe and simple for both of us:`,
     '',

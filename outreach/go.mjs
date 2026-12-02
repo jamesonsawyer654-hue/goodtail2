@@ -18,5 +18,7 @@ const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'leads', slug, 'site.json')
 const url = await deploy(slug, S.alias || slug);
 const email = pitchEmail(S, url);
 const missing = ['name', 'phone', 'address'].filter((k) => !ME[k]);
-fs.writeFileSync(path.join(ROOT, 'leads', slug, 'email.json'), JSON.stringify({ ...email, url }, null, 2));
+const emailFile = path.join(ROOT, 'leads', slug, 'email.json');
+const sentAt = fs.existsSync(emailFile) ? JSON.parse(fs.readFileSync(emailFile, 'utf8')).sentAt : undefined;
+fs.writeFileSync(emailFile, JSON.stringify({ ...email, url, ...(sentAt ? { sentAt } : {}) }, null, 2));
 console.log(JSON.stringify({ slug, url, ready: !!email.to && !missing.length, missing, ...email }, null, 2));

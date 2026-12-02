@@ -10,7 +10,9 @@ an honest offer: the site is theirs for a one-time $200.
    saves its content and screenshots to `leads/<slug>/`. Businesses with no website come from their
    Facebook page, Google listing or directories.
 2. Write `leads/<slug>/site.json`: only facts from the business's own pages, listings and real reviews.
-   `images` may be empty; the design then uses colored panels instead of photos (never stock photos).
+   If the business has no usable photos, leave `images` empty and set `stock` to a trade in `lib/stock.json`
+   (free Pexels photos, no attribution required); the site footer and the email say the photos are placeholders.
+   `steps` optionally replaces the home page's "How it works" steps (`false` hides them).
    `pitch.to` is the business email; `pitch.intro` optionally replaces the email's opening line.
    Set `state` (two letters): the email says "here in Massachusetts" only when it is `MA`.
 3. `NODE_USE_ENV_PROXY=1 node outreach/go.mjs <slug>` builds the site, checks it on desktop and phone,

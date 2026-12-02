@@ -25,6 +25,18 @@ Every preview page says it is a preview by the sender and not the official site,
 Previews are draft deploys on one shared Netlify site, so they don't spend the free plan's monthly
 credits (production deploys cost 15 of the 300 a month, and running out pauses every site).
 
+## Email-first sales (since 2026-12-02)
+
+Replies are handled over email without Jameson, by the scheduled runs:
+- Price is always $200. Discounts are never offered or accepted.
+- One free change request per buyer; more changes are politely declined (or quoted only if Jameson agrees).
+- A call is optional, only if the buyer wants proof he's real: they text Jameson; tell him by push notification.
+- Payment: a PayPal "you've got money" email from @paypal.com for $200 from the buyer, then the claim link goes out.
+- Anything unusual (refunds, disputes, angry replies, legal questions, custom work) goes to Jameson.
+
+Code word **PORTER** from Jameson: go back to the previous call-first system (pitch wording of commit 8c2a119;
+finished emails saved as drafts for Jameson to send after his call; claim link only when he says they paid).
+
 ## When someone says yes (we host nothing)
 
 1. `NODE_USE_ENV_PROXY=1 node outreach/handoff.mjs publish <slug>` builds the

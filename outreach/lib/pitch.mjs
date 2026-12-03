@@ -14,7 +14,11 @@
 // exactly as below (never say we'll swap photos); opt-out by replying "no thanks"; HTML copy with full-link anchors.
 import { ME } from './me.mjs';
 
-export const PITCH_VERSION = 2;
+// v3 (2026-12-03): two steps. A test of the v2 pitch from Gmail landed in Outlook's Junk folder while a plain email
+// went to the inbox, so the first email is now short plain text with no link and no price (introEmail). When they
+// reply, the v2 pitch with the link, the $200 and the three steps goes in their thread (linkEmail, saved in
+// email.json as `link`).
+export const PITCH_VERSION = 3;
 
 // HTML version of a plain-text email. Links show as their clean address (Gmail may still route the click
 // through its own redirect, but the reader sees the real link). Send both body and htmlBody.
@@ -28,7 +32,7 @@ const greet = (S) => `Hi ${S.pitch?.greeting || S.pitch?.first || `${shortName(S
 const signature = () => ['Thanks,', ME.name, ME.phone];
 const listJoin = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0]);
 
-export function pitchEmail(S, url) {
+function fullPitch(S, url) {
   const P = S.pitch || {};
   const price = ME.price || '200';
   const short = shortName(S);
@@ -94,6 +98,51 @@ export function pitchEmail(S, url) {
   return { to: P.to, subject, body, htmlBody: toHtml(body), version: PITCH_VERSION };
 }
 
+// The first email (v3): who's writing, one true line about them, that the site is built, and one easy question.
+// No link and no price, so it reaches the inbox; the optional call is offered by text (Jameson, 2026-12-03).
+export function introEmail(S) {
+  const P = S.pitch || {};
+  const short = shortName(S);
+  const src = P.source || 'Google listing';
+  const own = S.images?.length ? (S.oldUrl ? 'current site' : (P.photosFrom || src)) : '';
+  const built = P.dead
+    ? `The website link on your ${src} doesn't bring up your business anymore, so I built you a new website${own ? ` using the photos of your work from your ${own}` : ''}.`
+    : S.oldUrl
+      ? `I built you a new version of your website${own ? ' using the photos of your work from your current site' : ', from what\'s already on it'}.`
+      : `I couldn't find a website for ${P.hook ? 'you' : short}, so I built you one from your ${src}${own ? ', using the photos of your work from it' : ''}.`;
+  const body = [
+    greet(S),
+    '',
+    `I'm ${ME.name}, a web designer${(S.state || 'MA') === 'MA' ? ' here in Massachusetts' : ''}. ${P.hook ? `${P.hook} ` : ''}${built}`,
+    '',
+    `Want me to send you the link so you can take a look? If you'd rather talk it through, just text me at ${ME.phone} and we can set up a quick call.`,
+    '',
+    'Thanks,',
+    ME.name,
+    '',
+    `If it's not for you, just reply "no thanks" and I won't contact you again.`,
+  ].join('\n');
+  const first = P.first ? `${P.first}, ` : '';
+  const subject = P.subject || (S.oldUrl
+    ? `${first}${first ? 'a' : 'A'} new website for ${short}`
+    : `${first}I built ${P.dead ? 'a new' : 'a'} website for ${short}`);
+  return { to: P.to, subject, body, htmlBody: toHtml(body) };
+}
+
+// The second email (v3), sent in their thread once they reply: the link plus the full offer from v2.
+export function linkEmail(S, url) {
+  const full = fullPitch(S, url);
+  const lines = full.body.split('\n');
+  const at = lines.indexOf(url);
+  const body = [greet(S), '', `Thanks for getting back to me! Here's the website I built for ${shortName(S)}:`, ...lines.slice(at - 1)].join('\n');
+  return { body, htmlBody: toHtml(body) };
+}
+
+// What go.mjs saves to email.json: the short first email to send now, and the link email for when they reply.
+export function pitchEmail(S, url) {
+  return { ...introEmail(S), version: PITCH_VERSION, link: linkEmail(S, url) };
+}
+
 // After they say yes: the finished site is online; they pay by PayPal, then get the claim link.
 export function finishedEmail(S, liveUrl) {
   const price = ME.price || '200';
@@ -143,19 +192,16 @@ export function claimEmail(S, liveUrl, claimUrl) {
 }
 
 // One short follow-up, sent in the same Gmail thread about 5 days after the pitch when there's been no reply
-// (Jameson approved one follow-up on 2026-12-02). Same rules: $200 one-time, no discount, "no thanks" opt-out.
+// (Jameson approved one follow-up on 2026-12-02). Since v3 (2026-12-03) it has no link and no price either: it asks
+// whether to send the link, like the first email.
 export function followUpEmail(S, url, originalSubject) {
-  const price = ME.price || '200';
   const body = [
     greet(S),
     '',
-    `Just following up in case my last email got buried. Here's the website I built for ${shortName(S)}:`,
+    `Just following up in case my last email got buried. I built a new website for ${shortName(S)}, and it's ready for you to see. Want me to send you the link? If you'd rather talk it through, just text me at ${ME.phone} and we can set up a quick call.`,
     '',
-    url,
-    '',
-    `It's yours for a one-time $${price}, and you only pay once the finished site is online and you're happy with it. If you'd like it, just reply "yes" and I'll finish it, usually within a day.`,
-    '',
-    ...signature(),
+    'Thanks,',
+    ME.name,
     '',
     `If it's not for you, just reply "no thanks" and I won't contact you again.`,
   ].join('\n');

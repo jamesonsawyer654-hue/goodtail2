@@ -71,7 +71,20 @@ Leads emailed before the redesign have `"design": 1` in site.json and are built 
 frozen photo list `lib/stock_v1.json`, so a buyer's finished site always matches the preview they saw. Don't change
 those two files.
 
-## The pitch email (v2, since 2026-12-02)
+## Two-step email (v3, since 2026-12-03)
+
+A test of the v2 pitch from Gmail landed in Outlook's Junk folder, while a plain email went to the inbox. So now:
+1. **First email** (`email.json` body/htmlBody, from `introEmail`): short plain text with no link and no price. Who's
+   writing, one true line about them, that the site is built (with their own photos when used), and "Want me to send
+   you the link so you can take a look? If you'd rather talk it through, just text me at <phone> and we can set up a
+   quick call." Plus the "no thanks" opt-out.
+2. **When they reply** wanting to see it: send the link email in their thread (`email.json` `link`, or
+   `node outreach/linkmail.mjs <slug>` for leads emailed before v3, which writes `link-email.json`). It is the v2 pitch
+   below (link, $200 one-time, pay once happy, the three steps, the photo sentence, the text-me P.S.). Set `linkSentAt`.
+   If they text Jameson for a call instead, he handles it by phone.
+The follow-up is link-free too ("want me to send you the link?").
+
+## The pitch email (v2, since 2026-12-02; now the second email)
 
 `lib/pitch.mjs`, shaped by reply-rate data from more than a million cold emails (Sales.co, Instantly, Hunter and
 lemlist, 2026): a 5 to 7 word subject with their name ("Sarah, I built a website for your salon"); first name in the

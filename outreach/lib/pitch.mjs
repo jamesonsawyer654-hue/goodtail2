@@ -38,7 +38,9 @@ export function pitchEmail(S, url) {
 
   // 1. Who's writing + one specific, true line about them + what was built.
   const built = P.dead
-    ? `The website link on your ${src} (${P.dead}) stopped working when Google shut down those free business.site pages, so I built you a new site:`
+    ? (/business\.site/.test(P.dead)
+      ? `The website link on your ${src} (${P.dead}) stopped working when Google shut down those free business.site pages, so I built you a new site:`
+      : `The website link on your ${src} (${P.dead}) doesn't bring up your business anymore, so I built you a new site:`)
     : S.oldUrl
       ? `I put together a fresh version of your website, built from what's already on it:`
       : `I couldn't find a website for ${P.hook ? 'you' : short}, so I built ${P.hook ? 'one' : 'you one'} from your ${src}:`;
@@ -47,7 +49,7 @@ export function pitchEmail(S, url) {
   // 2. The problem it fixes, what's on it, and the stock-photo sentence (exact wording, Jameson 2026-12-02).
   const has = listJoin(['services', ...(S.reviews?.length ? ['reviews'] : []), ...(S.hours?.length ? ['hours'] : []), 'phone number']);
   const why = P.why ?? (P.dead
-    ? `Right now, anyone who taps that link gets an error page.`
+    ? (/business\.site/.test(P.dead) ? `Right now, anyone who taps that link gets an error page.` : `Right now, anyone who taps that link won't find you there.`)
     : S.oldUrl
       ? ''
       : hasReviews

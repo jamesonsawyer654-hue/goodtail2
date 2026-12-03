@@ -4,6 +4,10 @@ Finds US businesses with an outdated website (or none at all, but a public email
 builds each one a free 4-page preview site from its own public info, and emails the owner
 an honest offer: the site is theirs for a one-time $200.
 
+**Sending is paused (Jameson, 2026-12-03).** A test pitch from the Gmail account landed in an Outlook Junk folder.
+No new pitches or follow-ups go out until a separate sending domain is set up and warmed up (see "Sending without
+landing in spam" below). Replies and payments are still handled.
+
 ## One business, one command
 
 1. Find a lead. For a business with a website, `node outreach/audit.mjs <url>` scores how dated it is and
@@ -43,6 +47,17 @@ an honest offer: the site is theirs for a one-time $200.
 Every preview page says it is a preview by the sender and not the official site, and is hidden from Google.
 Previews are draft deploys on one shared Netlify site, so they don't spend the free plan's monthly
 credits (production deploys cost 15 of the 300 a month, and running out pauses every site).
+
+## Sending without landing in spam
+
+- Send from a separate domain (not a personal Gmail and not a domain you care about), on Google Workspace, with SPF,
+  DKIM and DMARC set up. Optionally a second domain and inbox later to spread the volume.
+- Warm it up: a couple of weeks of normal mail first (or a warm-up tool), then 10 pitches a day, rising slowly to about
+  30 a day per inbox. Never a big batch in one go.
+- The first email is short plain text with no link and no price ("I built you a new website using your photos.
+  Want me to send the link?"). The link and the $200 offer go in the reply to anyone who answers.
+- Keep bounces under 2%: check each address (a real business email from their own site or listing), never guess.
+- Before scaling up, send a test to a fresh Outlook and Gmail address and check it reaches the inbox.
 
 ## The site design
 

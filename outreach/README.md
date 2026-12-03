@@ -14,11 +14,14 @@ an honest offer: the site is theirs for a one-time $200.
    What makes the email land: the owner's first name when it's public (`pitch.first`), one true and specific
    line about them (`pitch.hook`, e.g. "I saw that all 23 of your Facebook reviewers recommend you."), their review
    count (`pitch.reviews`), and a short name (`short`) when the full name is long.
-   **Their own photos first (Jameson, 2026-12-03):** when their current site has photos of their work (homepage
-   slides, gallery pages), put those URLs in `images` (largest versions, landscape shots first; 6 to 8 is plenty)
-   instead of `stock`. Text burned into their photos is fine, it's their own. Don't crop them; just skip a wide
-   banner whose text would get cut off in a frame, and skip anything tiny (under ~500px wide) or blurry. Check the
-   screenshots after building. The email then says "It uses the photos of your own work from your current site."
+   **Their own photos first (Jameson, 2026-12-03):** when their current website or their Facebook page has photos
+   of their work (homepage slides, gallery pages, Facebook photos), put those URLs in `images` (largest versions,
+   landscape shots first; 6 to 8 is plenty) instead of `stock`. The build downloads copies, so the links don't need to
+   stay live. Text burned into their photos is fine, it's their own. Don't crop them; just skip a wide banner whose
+   text would get cut off in a frame, and skip anything tiny (under ~500px wide) or blurry. Check the screenshots
+   after building. With their own photos the email leaves out the stock-photo sentence and instead says "It uses the
+   photos of your own work from your current site." (or "...from your Facebook page." for a lead with no website;
+   set `pitch.photosFrom` if the photos came from somewhere other than `pitch.source`).
    No usable photos of their own: set `stock` to a trade in `lib/stock.json` (free Pexels photos, no attribution
    required); the site footer and the email say the photos are placeholders.
    Set `state` (two letters): the email says "here in Massachusetts" only when it is `MA`.

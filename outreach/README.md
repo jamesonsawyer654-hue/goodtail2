@@ -133,6 +133,18 @@ I'll finish it today."). Honest answers to what owners usually ask:
 Code word **PORTER** from Jameson: go back to the previous call-first system (pitch wording of commit 8c2a119;
 finished emails saved as drafts for Jameson to send after his call; claim link only when he says they paid).
 
+## Phone sales (since 2026-12-03)
+
+While email is paused, Jameson calls the best prospects (call sheet with a script, made from the leads with the best
+fit). He tells Claude the result in a short line, and Claude does the rest:
+- `SOLD <business>, email <address>, change: <...>`: apply the one free change to site.json, run `handoff.mjs publish`,
+  send finished-email.json to the address he gave (it may differ from `pitch.to`), set `replied: true` and `phoneSale`,
+  and give Jameson a short text to paste with the finished link and the PayPal link (the email may land in spam).
+  Payment and the claim link then follow the usual automatic rules.
+- `LINK <business>, email <address>`: send the link email (`linkmail.mjs`) to that address, and give him a text to paste.
+- `NO <business>`: set `optOut: true`. `CALLBACK <business> <when>`: schedule a reminder. `VM <business>`: note
+  `voicemailAt`.
+
 ## When someone says yes (we host nothing)
 
 1. `NODE_USE_ENV_PROXY=1 node outreach/handoff.mjs publish <slug>` builds the

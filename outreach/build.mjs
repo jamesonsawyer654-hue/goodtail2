@@ -167,11 +167,16 @@ p{margin:0 0 1em}
 .ftr-name{font:700 23px/1.1 var(--head);color:#fff;margin-bottom:10px}.s-work .ftr-name{text-transform:uppercase}
 .ftr h4{margin:0 0 10px;color:#fff;font-size:15px}.ftr p{margin:0}
 .fine{border-top:1px solid #2a2f35;padding-top:18px;padding-bottom:24px;font-size:13px;color:#8b929a}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;counter-reset:st}
+.steps li{counter-increment:st;border-top:3px solid var(--brand);padding-top:18px}.steps li:before{content:counter(st);display:block;font:700 34px/1 var(--head);color:var(--cta);margin-bottom:8px}
+.steps p{margin:0;color:var(--muted)}
+.faq details{border-top:1px solid var(--line);padding:16px 0}.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{font-weight:700;font-size:18px;cursor:pointer}.faq details p{margin:10px 0 0;color:var(--muted)}
 .callbar{display:none}
 @media (max-width:900px){
  .links{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0;background:#fff;border-bottom:1px solid var(--line);padding:4px 20px 18px}
  .links.open{display:flex}.links a{padding:13px 0;border-bottom:1px solid var(--line)}.links a.on{text-decoration:none}.links .btn{margin-top:14px;border-bottom:0}
- .menu{display:block}.two,.rv{grid-template-columns:1fr}.svc{grid-template-columns:1fr}.ftr-grid{grid-template-columns:1fr 1fr}
+ .menu{display:block}.two,.rv,.steps{grid-template-columns:1fr}.svc{grid-template-columns:1fr}.ftr-grid{grid-template-columns:1fr 1fr}
 }
 @media (max-width:640px){
  .topbar .area{display:none}.topbar .wrap{justify-content:center}
@@ -229,6 +234,34 @@ const pageHead = (crumb, title, sub) => `<section class="phead"><div class="wrap
 const metaDesc = S.metaDescription || `${S.name}: ${S.intro}`;
 const trustItems = (S.trust || []).map((t) => (Array.isArray(t) ? `<b>${esc(t[0])}</b> ${esc(t[1])}` : esc(t)));
 
+// Design 3 (since 2026-12-03): more on the front page. How it works, common questions and contact details with a map,
+// all built from the business's own facts.
+const D3 = (S.design || 2) >= 3;
+const svcNames = S.services.map((x, i) => (i && !/^.[A-Z]/.test(x.title) ? x.title.charAt(0).toLowerCase() + x.title.slice(1) : x.title));
+const reach = `${callWord.toLowerCase()} ${S.phone}${S.email ? ` or email ${S.email}` : ''}`;
+const steps = [
+  ['Get in touch', `Tell us what you need. Just ${reach}.`],
+  [S.quote ? 'Get a free quote' : 'Talk it through', S.quote ? 'We look at what you need and give you a free, clear quote.' : 'We go over the details with you and answer your questions.'],
+  ['We take care of it', `${logo} handles it from there, so you can get on with your day.`],
+];
+const faqs = [
+  ['What services do you offer?', `${listJoin(svcNames.slice(0, 8))}${svcNames.length > 8 ? ', and more' : ''}. See the services page for details.`],
+  ['What areas do you serve?', S.areas?.length ? `${listJoin(S.areas)}${S.areaNote ? `. ${S.areaNote}` : ' and nearby'}.` : S.address ? `We're at ${S.address}, serving ${where} and nearby.` : `${where} and nearby.`],
+  ...(S.quote ? [['Do you offer free quotes?', `Yes. ${callWord} ${S.phone} for a free quote.`]] : []),
+  ...(S.hoursShort || hoursRows ? [['What are your hours?', S.hoursShort || (S.hours || []).map(([d, h]) => `${d}: ${h}`).join(', ')]] : []),
+  ['How do I get started?', `${callWord} ${S.phone}${S.email ? `, or email ${S.email}` : ''}.`],
+];
+const homeMore = `<section class="sec"><div class="wrap"><h2>How it works</h2><ol class="steps">${steps.map(([t, x]) => `<li><h3>${esc(t)}</h3><p>${esc(x)}</p></li>`).join('')}</ol></div></section>
+<section class="sec alt"><div class="wrap two top"><div class="faq"><h2>Common questions</h2>${faqs.map(([q, a]) => `<details${q === faqs[0][0] ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+${pic(2) && pic(2) !== pic(1) ? `<figure class="pic"><img src="${pic(2)}" alt="${esc(trade)}" loading="lazy"></figure>` : `<div class="box"><h3>Still have a question?</h3><p>${esc(callWord)} <a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? ` or email <a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}. We're happy to help.</p></div>`}</div></section>`;
+const homeMapQ = encodeURIComponent(S.address ? `${S.name}, ${S.address}` : where);
+const homeContact = `<section class="sec"><div class="wrap two top"><div><h2>Contact ${esc(logo)}</h2><dl class="facts">
+<div><dt>Phone</dt><dd><a class="big" href="${tel(S.phone)}">${esc(S.phone)}</a></dd></div>
+${S.email ? `<div><dt>Email</dt><dd><a href="mailto:${esc(S.email)}">${esc(S.email)}</a></dd></div>` : ''}
+<div><dt>${S.address ? 'Address' : 'Service area'}</dt><dd>${esc(S.address || (S.areas?.length ? listJoin(S.areas) : where))}</dd></div>
+${hoursRows ? `<div><dt>Hours</dt><dd><table class="hours">${hoursRows}</table></dd></div>` : ''}</dl></div>
+<iframe class="map" loading="lazy" title="Map of ${esc(S.address ? S.name : where)}" src="https://www.google.com/maps?q=${homeMapQ}&amp;output=embed"></iframe></div></section>`;
+
 // HOME
 fs.writeFileSync(path.join(OUT, 'index.html'), shell('index.html', `${logo} | ${h1}`, metaDesc, `
 <section class="hero" style="${imgs[0] ? `background-image:url('${imgs[0]}')` : `background:var(--brand)`}"><div class="wrap"><div class="hero-in">
@@ -240,7 +273,9 @@ ${trustItems.length ? `<div class="trust"><div class="wrap"><ul>${trustItems.map
 ${pic(1) ? `<figure class="pic"><img src="${pic(1)}" alt="${esc(`${trade}, ${where}`)}" loading="lazy"></figure>` : ''}</div></section>
 <section class="sec alt"><div class="wrap"><div class="head-row"><h2>${esc(S.servicesTitle || 'Services')}</h2><a class="more" href="services.html">All services</a></div>
 <ul class="svc">${svcItems(S.services.slice(0, 6), false)}</ul></div></section>
+${D3 ? homeMore : ''}
 ${reviewsBlock}
+${D3 ? homeContact : ''}
 ${strip}`));
 
 // SERVICES

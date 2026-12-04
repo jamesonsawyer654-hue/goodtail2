@@ -32,7 +32,7 @@ for (const L of specs) {
   const where = L.where || `${L.city}, ${L.state}`;
   const trade = L.trade.charAt(0).toUpperCase() + L.trade.slice(1);
   const S = {
-    design: 4, name: L.name, alias: L.slug, trade: L.trade, subtitle: where, city: L.city, state: L.state.toUpperCase(),
+    design: 5, name: L.name, alias: L.slug, trade: L.trade, subtitle: where, city: L.city, state: L.state.toUpperCase(),
     phone: L.phone, email: L.email, intro: L.intro,
     tagline: `${trade} in ${where}`, metaDescription: `${L.name}, ${where}. ${L.intro}`.slice(0, 300),
     services: pairs(L.services, 'title', 'text'), highlights: pairs(L.highlights, 'title', 'text'),
@@ -42,7 +42,7 @@ for (const L of specs) {
     pitch: { to: L.email, ...(L.pitch || {}) },
   };
   for (const k of ['short', 'logoName', 'style', 'text', 'quote', 'address', 'areas', 'areaNote', 'hoursShort', 'h1', 'headline', 'proof',
-    'stars', 'trust', 'servicesIntro', 'reviewSource', 'reviewsUrl', 'contactTitle', 'contactIntro', 'footerBlurb', 'oldUrl', 'values', 'menu', 'menuH1', 'menuIntro', 'photosFrom', 'bookUrl', 'servicesTitle', 'galleryTitle', 'reviewsTitle', 'kind4', 'keepAccent', 'fillStock', 'heroIndex']) {
+    'stars', 'trust', 'servicesIntro', 'reviewSource', 'reviewsUrl', 'contactTitle', 'contactIntro', 'footerBlurb', 'oldUrl', 'values', 'menu', 'menuH1', 'menuIntro', 'photosFrom', 'bookUrl', 'servicesTitle', 'galleryTitle', 'reviewsTitle', 'kind4', 'keepAccent', 'fillStock', 'heroIndex', 'look']) {
     if (L[k] !== undefined) S[k] = L[k];
   }
   if (L.short && !S.pitch.short) S.pitch.short = L.short;

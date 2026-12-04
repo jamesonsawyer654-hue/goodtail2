@@ -81,6 +81,17 @@ copy-address, and for restaurants (`menu`) menu tabs on the home page plus a sea
 chips. Fonts and layout follow the kind of business (food, dojo, office, care, trade). Placeholder emails
 (`phone-only@invalid`) never appear on a site. Leads on design 2/3 keep their design unless rebuilt on purpose.
 
+**Design 5 (since 2026-12-04, `build_v5.mjs`).** New leads now get `"design": 5`; design 4 leads keep design 4 unless
+rebuilt on purpose. Same features as design 4, reworked along the Impeccable design guidelines so sites stop looking
+alike. Each business gets a combination picked from a hash of its slug (so rebuilds are stable): a type pairing (3-4 per
+kind), a light / warm / dark surface chosen by where the business is used, a corner style, a color pairing when its
+photos give none, and a hero composition (full-bleed, big-type "band" with a parallax photo strip, a framed photo with a
+text card, or split for soft photos). Home services show as editorial rows, rows where a photo follows the pointer, or a
+bento grid; the gallery is masonry or a draggable film strip; reviews are a carousel or a wall. No eyebrow labels, no
+same-size icon cards, drawn SVG icons, themed selection / scrollbars / focus, one hero motion moment (photo opens,
+headline rises word by word) and photos that wipe in. A photo is never used twice on one page. Pin any choice with
+`look`: `{"type":0-3,"theme":"light|warm|dark","hero":"full|band|frame|split","svc":"rows|index|bento","gal":"masonry|strip","rv":"carousel|wall","r":"6px"}`.
+
 ## Two-step email (v3, since 2026-12-03)
 
 A test of the v2 pitch from Gmail landed in Outlook's Junk folder, while a plain email went to the inbox. So now:

@@ -17,7 +17,7 @@ const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'leads', slug, 'site.json')
 // Phone-only leads carry a placeholder address (phone-only@invalid) for the pitch tooling; it never goes on the site.
 if (/@invalid$/i.test(S.email || '')) delete S.email;
 if (S.design === 1 || S.design >= 4) {
-  execFileSync('node', [path.join(ROOT, S.design === 1 ? 'build_v1.mjs' : 'build_v4.mjs'), ...process.argv.slice(2)], { stdio: 'inherit' });
+  execFileSync('node', [path.join(ROOT, S.design === 1 ? 'build_v1.mjs' : S.design >= 5 ? 'build_v5.mjs' : 'build_v4.mjs'), ...process.argv.slice(2)], { stdio: 'inherit' });
   process.exit(0);
 }
 const LIVE = process.argv.includes('--live');

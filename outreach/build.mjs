@@ -75,7 +75,10 @@ const callBtn = S.quote ? 'Call for a free quote' : `Call ${S.phone}`;
 const areaLine = S.areaLine || (S.areas?.length ? `Serving ${listJoin(S.areas)}` : S.address ? S.address : `Serving ${where}`);
 const reviews = S.reviews || [];
 const stars = (n) => (n ? `<span class="stars" aria-label="${n} out of 5 stars">${'★'.repeat(n)}</span>` : '');
-const pages = [['index.html', 'Home'], ['services.html', 'Services'], ['about.html', 'About'], ['contact.html', 'Contact']];
+// Restaurants: S.menu = [{ title, note?, items: [{ name, desc?, price? }] }] from their own menu. The Services page becomes
+// the Menu page (same file name) and lists it in full, prices as they publish them.
+const MENU = S.menu?.length ? S.menu : null;
+const pages = [['index.html', 'Home'], ['services.html', MENU ? 'Menu' : 'Services'], ['about.html', 'About'], ['contact.html', 'Contact']];
 
 // ---------- look ----------
 // Two type styles: "work" (trades: condensed, uppercase headings, like truck lettering) and "care" (groomers,
@@ -145,6 +148,9 @@ p{margin:0 0 1em}
 .svc{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:56px}
 .svc li{padding:20px 0;border-top:1px solid var(--line)}.svc h3{margin:0 0 4px}.svc p{margin:0;color:var(--muted)}
 .svc ul{margin:8px 0 0;padding-left:20px;color:var(--muted)}
+.mn{display:grid;grid-template-columns:1fr 1fr;column-gap:56px;row-gap:40px}.mn h2{margin:0 0 4px}.mn .note{margin:0 0 8px;color:var(--muted)}
+.mn ul{list-style:none;margin:0;padding:0}.mn li{padding:12px 0;border-top:1px solid var(--line)}
+.mn .it{display:flex;justify-content:space-between;gap:16px;font-weight:700}.mn .it span:last-child{white-space:nowrap}.mn li p{margin:2px 0 0;color:var(--muted)}
 .rv{display:grid;grid-template-columns:1.1fr .9fr;gap:24px 48px;align-items:start}
 .rv blockquote{margin:0}.rv p{margin:0 0 8px}
 .rv-main p{font:600 clamp(21px,2.3vw,27px)/1.4 var(--body)}
@@ -176,7 +182,7 @@ p{margin:0 0 1em}
 @media (max-width:900px){
  .links{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0;background:#fff;border-bottom:1px solid var(--line);padding:4px 20px 18px}
  .links.open{display:flex}.links a{padding:13px 0;border-bottom:1px solid var(--line)}.links a.on{text-decoration:none}.links .btn{margin-top:14px;border-bottom:0}
- .menu{display:block}.two,.rv,.steps{grid-template-columns:1fr}.svc{grid-template-columns:1fr}.ftr-grid{grid-template-columns:1fr 1fr}
+ .menu{display:block}.mn{grid-template-columns:1fr}.two,.rv,.steps{grid-template-columns:1fr}.svc{grid-template-columns:1fr}.ftr-grid{grid-template-columns:1fr 1fr}
 }
 @media (max-width:640px){
  .topbar .area{display:none}.topbar .wrap{justify-content:center}
@@ -245,13 +251,14 @@ const steps = [
   ['We take care of it', `${logo} handles it from there, so you can get on with your day.`],
 ];
 const faqs = [
-  ['What services do you offer?', `${listJoin(svcNames.slice(0, 8))}${svcNames.length > 8 ? ', and more' : ''}. See the services page for details.`],
+  MENU ? ["What's on the menu?", `${listJoin(MENU.map((g) => g.title.toLowerCase()))}. See the menu page for the full list and prices.`]
+  : ['What services do you offer?', `${listJoin(svcNames.slice(0, 8))}${svcNames.length > 8 ? ', and more' : ''}. See the services page for details.`],
   ['What areas do you serve?', S.areas?.length ? `${listJoin(S.areas)}${S.areaNote ? `. ${S.areaNote}` : ' and nearby'}.` : S.address ? `We're at ${S.address}, serving ${where} and nearby.` : `${where} and nearby.`],
   ...(S.quote ? [['Do you offer free quotes?', `Yes. ${callWord} ${S.phone} for a free quote.`]] : []),
   ...(S.hoursShort || hoursRows ? [['What are your hours?', S.hoursShort || (S.hours || []).map(([d, h]) => `${d}: ${h}`).join(', ')]] : []),
-  ['How do I get started?', `${callWord} ${S.phone}${S.email ? `, or email ${S.email}` : ''}.`],
+  [MENU ? 'How do I order or book a table?' : 'How do I get started?', `${callWord} ${S.phone}${S.email ? `, or email ${S.email}` : ''}.`],
 ];
-const homeMore = `<section class="sec"><div class="wrap"><h2>How it works</h2><ol class="steps">${steps.map(([t, x]) => `<li><h3>${esc(t)}</h3><p>${esc(x)}</p></li>`).join('')}</ol></div></section>
+const homeMore = `${MENU ? '' : `<section class="sec"><div class="wrap"><h2>How it works</h2><ol class="steps">${steps.map(([t, x]) => `<li><h3>${esc(t)}</h3><p>${esc(x)}</p></li>`).join('')}</ol></div></section>`}
 <section class="sec alt"><div class="wrap two top"><div class="faq"><h2>Common questions</h2>${faqs.map(([q, a]) => `<details${q === faqs[0][0] ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
 ${pic(2) && pic(2) !== pic(1) ? `<figure class="pic"><img src="${pic(2)}" alt="${esc(trade)}" loading="lazy"></figure>` : `<div class="box"><h3>Still have a question?</h3><p>${esc(callWord)} <a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? ` or email <a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}. We're happy to help.</p></div>`}</div></section>`;
 const homeMapQ = encodeURIComponent(S.address ? `${S.name}, ${S.address}` : where);
@@ -266,12 +273,12 @@ ${hoursRows ? `<div><dt>Hours</dt><dd><table class="hours">${hoursRows}</table><
 fs.writeFileSync(path.join(OUT, 'index.html'), shell('index.html', `${logo} | ${h1}`, metaDesc, `
 <section class="hero" style="${imgs[0] ? `background-image:url('${imgs[0]}')` : `background:var(--brand)`}"><div class="wrap"><div class="hero-in">
 <h1>${esc(h1)}</h1><p class="lead">${esc(S.intro)}</p>
-<div class="row"><a class="btn cta" href="${tel(S.phone)}">${esc(callBtn)}</a>${textOk ? `<a class="btn ghost" href="${sms(S.phone)}">Send a text</a>` : `<a class="btn ghost" href="services.html">Our services</a>`}</div>
+<div class="row"><a class="btn cta" href="${tel(S.phone)}">${esc(callBtn)}</a>${textOk ? `<a class="btn ghost" href="${sms(S.phone)}">Send a text</a>` : `<a class="btn ghost" href="services.html">${MENU ? 'See our menu' : 'Our services'}</a>`}</div>
 ${S.proof ? `<p class="proof">${stars(S.stars)}${esc(S.proof)}</p>` : ''}</div></div></section>
 ${trustItems.length ? `<div class="trust"><div class="wrap"><ul>${trustItems.map((t) => `<li>${t}</li>`).join('')}</ul></div></div>` : ''}
 <section class="sec"><div class="wrap two"><div><h2>${esc(S.headline || `About ${logo}`)}</h2>${(S.about?.paragraphs || []).slice(0, 2).map((p) => `<p>${esc(p)}</p>`).join('')}${checks}<a class="more" href="about.html">More about us</a></div>
 ${pic(1) ? `<figure class="pic"><img src="${pic(1)}" alt="${esc(`${trade}, ${where}`)}" loading="lazy"></figure>` : ''}</div></section>
-<section class="sec alt"><div class="wrap"><div class="head-row"><h2>${esc(S.servicesTitle || 'Services')}</h2><a class="more" href="services.html">All services</a></div>
+<section class="sec alt"><div class="wrap"><div class="head-row"><h2>${esc(S.servicesTitle || (MENU ? 'What we offer' : 'Services'))}</h2><a class="more" href="services.html">${MENU ? 'Full menu' : 'All services'}</a></div>
 <ul class="svc">${svcItems(S.services.slice(0, 6), false)}</ul></div></section>
 ${D3 ? homeMore : ''}
 ${reviewsBlock}
@@ -279,12 +286,14 @@ ${D3 ? homeContact : ''}
 ${strip}`));
 
 // SERVICES
-fs.writeFileSync(path.join(OUT, 'services.html'), shell('services.html', `Services | ${logo}`, metaDesc, `
-${pageHead('Services', S.servicesH1 || `${trade} services`, S.servicesIntro)}
+const menuBlock = MENU ? `<section class="sec alt"><div class="wrap mn">${MENU.map((g) => `<div><h2>${esc(g.title)}</h2>${g.note ? `<p class="note">${esc(g.note)}</p>` : ''}<ul>${g.items.map((i) => `<li><div class="it"><span>${esc(i.name)}</span>${i.price ? `<span>${esc(String(i.price))}</span>` : ''}</div>${i.desc ? `<p>${esc(i.desc)}</p>` : ''}</li>`).join('')}</ul></div>`).join('')}</div></section>` : '';
+fs.writeFileSync(path.join(OUT, 'services.html'), shell('services.html', `${MENU ? 'Menu' : 'Services'} | ${logo}`, metaDesc, `
+${pageHead(MENU ? 'Menu' : 'Services', MENU ? (S.menuH1 || `Our menu`) : (S.servicesH1 || `${trade} services`), MENU ? (S.menuIntro || S.servicesIntro) : S.servicesIntro)}
 <section class="sec"><div class="wrap two top"><ul class="svc" style="grid-template-columns:1fr">${svcItems(S.services, true)}</ul>
 <div class="aside">${pic(2) ? `<figure class="pic"><img src="${pic(2)}" alt="${esc(trade)}" loading="lazy"></figure>` : ''}
 ${S.areas?.length ? `<div class="box"><h3>Where we work</h3><p>${esc(listJoin(S.areas))}${S.areaNote ? `. ${esc(S.areaNote)}` : ' and nearby'}.</p></div>` : ''}
 <div class="box"><h3>${S.quote ? 'Free quotes' : 'Questions?'}</h3><p>${callWord} <a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? ` or email <a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}.</p></div></div></div></section>
+${menuBlock}
 ${strip}`));
 
 // ABOUT

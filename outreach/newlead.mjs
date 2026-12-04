@@ -10,6 +10,7 @@
 //   text (true when they say "call or text"), quote (true when they offer free quotes/estimates), address, areas [...],
 //   areaNote, hours [[days, hours], ...], hoursShort, h1, headline (their own slogan), proof ("All 23 Facebook reviewers
 //   recommend us"), stars (only a real Google/Yelp average, rounded), trust [fact, ...], highlights [[title, text], ...],
+//   menu [{title, note, items: [{name, desc, price}]}] for restaurants (their own menu, their prices), menuIntro,
 //   servicesIntro, aboutTitle, reviews [[text, author], ...], reviewSource ("Google"), reviewsUrl, contactTitle,
 //   contactIntro, footerBlurb, oldUrl.
 //   pitch: { first (owner's first name, only if public), source ("Facebook page"), hook (one true, specific sentence about
@@ -41,7 +42,7 @@ for (const L of specs) {
     pitch: { to: L.email, ...(L.pitch || {}) },
   };
   for (const k of ['short', 'logoName', 'style', 'text', 'quote', 'address', 'areas', 'areaNote', 'hoursShort', 'h1', 'headline', 'proof',
-    'stars', 'trust', 'servicesIntro', 'reviewSource', 'reviewsUrl', 'contactTitle', 'contactIntro', 'footerBlurb', 'oldUrl', 'values']) {
+    'stars', 'trust', 'servicesIntro', 'reviewSource', 'reviewsUrl', 'contactTitle', 'contactIntro', 'footerBlurb', 'oldUrl', 'values', 'menu', 'menuH1', 'menuIntro', 'photosFrom']) {
     if (L[k] !== undefined) S[k] = L[k];
   }
   if (L.short && !S.pitch.short) S.pitch.short = L.short;

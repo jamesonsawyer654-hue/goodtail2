@@ -59,7 +59,7 @@ function fullPitch(S, url) {
       : hasReviews
         ? `After reading good reviews, more than half of people go to the business's website (BrightLocal, 2026), and right now there isn't one to find.`
         : `More than 8 in 10 people check a business out online before contacting it (SOCi, 2026), and right now there isn't a website to find.`);
-  const what = `${why ? `${why} ` : ''}This one has your ${has}, with tap-to-call${S.address ? ' and directions' : ''} on phones.${stockPhotos ? " The photos are stock for now, and once it's yours you can put your own images in their place if you'd like." : S.images?.length ? ` It uses the photos of your own work from your ${S.oldUrl ? 'current site' : (P.photosFrom || src)}.` : ''}`;
+  const what = `${why ? `${why} ` : ''}This one has your ${has}, with tap-to-call${S.address ? ' and directions' : ''} on phones.${stockPhotos ? " The photos are stock for now, and once it's yours you can put your own images in their place if you'd like." : S.images?.length ? ` It uses the photos of your own work from your ${S.oldUrl ? 'current site' : (P.photosFrom || src)}.${S.fillStock && S.stock ? " The other photos are stock for now, and once it's yours you can put your own images in their place if you'd like." : ''}` : ''}`;
 
   // 3. Price, value and safety, then the three steps (unchanged since 2026-12-02).
   const offer = `If you want it, it's yours for a one-time $${price}, with no monthly fees (designers usually charge $1,000 or more). You only pay once the finished site is online and you're happy with it.`;

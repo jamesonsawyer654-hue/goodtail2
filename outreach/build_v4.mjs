@@ -49,14 +49,16 @@ b=im.copy(); b.thumbnail((800,800)); b.save(sys.argv[3],quality=80,optimize=True
 }
 const STOCK = JSON.parse(fs.readFileSync(path.join(ROOT, 'lib', 'stock.json'), 'utf8'));
 let sources = S.images || [];
-const usingStock = !sources.length && Array.isArray(STOCK[S.stock]);
+// fillStock: only one or two usable photos of their own. Theirs go first (and take the hero); stock fills the rest.
+const ownN = S.fillStock ? sources.length : 0;
+const usingStock = (!sources.length || !!S.fillStock) && Array.isArray(STOCK[S.stock]);
 if (usingStock) {
   const ids = STOCK[S.stock];
   const h = [...slug].reduce((a, c) => a + c.charCodeAt(0), 0);
   const heroId = ids[h % Math.min(2, ids.length)];
   const rest = ids.filter((x) => x !== heroId);
   const r = rest.length ? h % rest.length : 0;
-  sources = [heroId, ...rest.slice(r), ...rest.slice(0, r)].map((id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1600`);
+  sources = [...(ownN ? sources : []), ...[heroId, ...rest.slice(r), ...rest.slice(0, r)].map((id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1600`)].slice(0, Math.max(ownN + 5, 7));
 }
 const imgs = [];
 for (const [i, u] of sources.entries()) imgs.push(await grab(u, i));
@@ -64,7 +66,8 @@ const ok = imgs.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
 const small = (i) => imgs[i].replace(/\.jpg$/, 's.jpg');
 const sharpWide = (i) => dims[i] && dims[i].w >= 1400 && dims[i].w >= dims[i].h * 1.2;
 // Hero: the first sharp wide photo; otherwise the largest one, shown in a split layout at its own size.
-const heroI = ok.find(sharpWide) ?? [...ok].sort((a, b) => dims[b].w - dims[a].w)[0];
+const heroPool = ownN && ok.some((i) => i < ownN) ? ok.filter((i) => i < ownN) : ok;
+const heroI = heroPool.find(sharpWide) ?? [...heroPool].sort((a, b) => dims[b].w - dims[a].w)[0];
 const SPLIT = heroI !== undefined && !sharpWide(heroI);
 const others = ok.filter((i) => i !== heroI);
 const pick = (n) => (others.length ? others[n % others.length] : heroI);
@@ -91,7 +94,8 @@ const blob = `${S.trade} ${S.stock || ''} ${S.name}`;
 const KIND = S.kind4 || (MENU || /restaurant|pizz|cafe|café|bakery|deli|grill|diner|bistro|kitchen|tavern|pub\b|bar\b|sushi|taqueria|bbq|ice cream/i.test(blob) ? 'food'
   : /karate|martial|dojo|kung fu|taekwondo|tae kwon|jiu|mma|tang soo|kajukenbo|kenpo|kempo|boxing|krav/i.test(blob) ? 'dojo'
   : /law|attorney|legal|dental|dentist|dmd|orthodont|insurance|tax|account|cpa|chiro|medical|clinic|therap|financ/i.test(blob) ? 'office'
-  : /groom|salon|spa|barber|nail|beauty|clean|maid|pet|florist|yoga|pilates|dance/i.test(blob) ? 'care' : 'trade');
+  : /barber/i.test(blob) ? 'barber'
+  : /groom|salon|spa|nail|beauty|clean|maid|pet|florist|yoga|pilates|dance/i.test(blob) ? 'care' : 'trade');
 
 // ---------- look ----------
 const TYPE = {
@@ -99,6 +103,7 @@ const TYPE = {
   dojo: { head: "'Oswald','Arial Narrow',sans-serif", body: "'Inter',system-ui,sans-serif", css: 'family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700', r: '6px', bg: '#ffffff', up: true },
   office: { head: "'Newsreader',Georgia,serif", body: "'Inter',system-ui,sans-serif", css: 'family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;500;600;700', r: '8px', bg: '#ffffff', up: false },
   care: { head: "'Outfit',system-ui,sans-serif", body: "'Inter',system-ui,sans-serif", css: 'family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700', r: '18px', bg: '#fdfbfa', up: false },
+  barber: { head: "'Oswald','Arial Narrow',sans-serif", body: "'Inter',system-ui,sans-serif", css: 'family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700', r: '4px', bg: '#ffffff', up: true },
   trade: { head: "'Archivo','Arial Narrow',sans-serif", body: "'Inter',system-ui,sans-serif", css: 'family=Archivo:wght@700;800&family=Inter:wght@400;500;600;700', r: '6px', bg: '#ffffff', up: true },
 }[KIND];
 const hex = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : d);
@@ -114,14 +119,15 @@ if (!usingStock && ok.length && !S.keepAccent) {
   try {
     palette = JSON.parse(execFileSync('python3', ['-I', '-c', `import sys,json,colorsys
 from PIL import Image
-hist={}
+hist={}; n=0
 for f in sys.argv[1:]:
     im=Image.open(f).convert('RGB'); im.thumbnail((100,100))
     for r,g,b in im.getdata():
+        n+=1
         h,l,s=colorsys.rgb_to_hls(r/255,g/255,b/255)
         if s<.28 or l<.12 or l>.88: continue
         k=int(h*36)%36; hist[k]=hist.get(k,0)+s*(1-abs(l-.5))
-if not hist: print('null')
+if sum(hist.values())<.02*n: print('null')
 else:
     k=max(hist,key=hist.get); h=(k+.5)/36
     hx=lambda h,l,s:'#%02x%02x%02x'%tuple(round(v*255) for v in colorsys.hls_to_rgb(h,l,s))
@@ -196,7 +202,7 @@ p{margin:0 0 1em}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px;transition:transform .2s,box-shadow .2s,border-color .2s}
 .card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--brand) 30%,var(--line))}
-.card h3{margin-bottom:8px}.card p{margin:0;color:var(--muted)}.card .n{font:700 15px var(--head);color:var(--cta);margin-bottom:12px;display:block}
+.card h3{margin-bottom:8px}.price{font:700 20px var(--head);color:var(--cta);white-space:nowrap}.card .price{display:block;margin-top:12px}.svc summary .price{position:absolute;right:24px;top:22px}.svc.plain summary{padding-right:110px}.card p{margin:0;color:var(--muted)}.card .n{font:700 15px var(--head);color:var(--cta);margin-bottom:12px;display:block}
 .svc details{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;transition:box-shadow .2s}
 .svc details[open]{box-shadow:var(--shadow)}
 .svc summary{list-style:none;cursor:pointer;padding:22px 56px 22px 24px;position:relative}.svc summary::-webkit-details-marker{display:none}
@@ -371,7 +377,7 @@ ${banner}
 <div><div class="ftr-name">${esc(logo)}</div><p>${esc(S.footerBlurb || S.intro)}</p></div>
 <div><h4>Contact</h4><p><a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? `<br><a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}<br>${esc(S.address || where)}${S.address ? `<br><a href="${dirUrl}">Get directions</a>` : ''}</p></div>
 <div><h4>${S.hours?.length ? 'Hours' : 'Pages'}</h4>${S.hours?.length ? hoursTable() : `<p>${pages.map(([f, l]) => `<a href="${f}">${l}</a>`).join('<br>')}</p>`}</div>
-</div><div class="wrap fine">© ${new Date().getFullYear()} ${esc(S.name)}${LIVE ? '' : ` · Website preview${usingStock ? ', with stock photos as placeholders' : ''}`}</div></footer>
+</div><div class="wrap fine">© ${new Date().getFullYear()} ${esc(S.name)}${LIVE ? '' : ` · Website preview${usingStock ? (ownN ? ', with some stock photos as placeholders' : ', with stock photos as placeholders') : ''}`}</div></footer>
 <div class="callbar"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}Call</a>${textOk ? `<a class="btn line" href="${sms(S.phone)}">Text</a>` : S.address ? `<a class="btn line" href="${dirUrl}">${icon.pin}Directions</a>` : `<a class="btn line" href="contact.html">Contact</a>`}</div>
 <script src="site.js" defer></script>
 </body></html>`;
@@ -380,7 +386,7 @@ ${banner}
 const img = (i, cls = '', alt = `${logo}, ${where}`, lazy = true) => (i === undefined || !imgs[i] ? '' : `<img src="${imgs[i]}"${dims[i] ? ` width="${Math.min(1600, dims[i].w)}" height="${Math.round(Math.min(1600, dims[i].w) * dims[i].h / dims[i].w)}"` : ''} alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''}${cls ? ` class="${cls}"` : ''}>`);
 const pageHead = (crumb, title, sub) => `<section class="phead"><div class="wrap"><p class="crumb"><a href="index.html">Home</a> / ${esc(crumb)}</p><h1>${esc(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}</div></section>`;
 const strip = `<section class="cta-strip"><div class="wrap" data-r><div><h2>${esc(S.stripTitle || (MENU ? 'Hungry? Give us a call.' : `${callWord} ${S.phone}`))}</h2><p>${esc(S.stripText || S.hoursShort || (S.address ? S.address : where))}</p></div>
-<div class="hero-row" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(MENU ? `Call ${S.phone}` : 'Call now')}</a>${textOk ? `<a class="btn ghost" href="${sms(S.phone)}">Send a text</a>` : S.address ? `<a class="btn ghost" href="${dirUrl}">Get directions</a>` : S.email ? `<a class="btn ghost" href="mailto:${esc(S.email)}">Email us</a>` : ''}</div></div></section>`;
+<div class="hero-row" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(MENU ? `Call ${S.phone}` : 'Call now')}</a>${S.bookUrl ? `<a class="btn ghost" href="${esc(S.bookUrl)}">Book online</a>` : textOk ? `<a class="btn ghost" href="${sms(S.phone)}">Send a text</a>` : S.address ? `<a class="btn ghost" href="${dirUrl}">Get directions</a>` : S.email ? `<a class="btn ghost" href="mailto:${esc(S.email)}">Email us</a>` : ''}</div></div></section>`;
 
 // Numbers from their own trust facts ("33 years", "289 reviews") count up as they scroll into view.
 const stats = []; const ticks = [];
@@ -393,11 +399,11 @@ const band = stats.length || ticks.length ? `<div class="band"><div class="wrap"
 const checks = (S.highlights || []).length ? `<ul class="checks">${S.highlights.map((h) => `<li><b>${esc(h.title)}.</b> ${esc(h.text)}</li>`).join('')}</ul>` : '';
 
 const galImgs = usingStock ? [] : ok;
-const galleryTitle = S.galleryTitle || (KIND === 'food' ? 'From our kitchen' : KIND === 'dojo' ? 'On the mat' : KIND === 'office' ? 'Our office' : 'Our work');
+const galleryTitle = S.galleryTitle || (KIND === 'food' ? 'From our kitchen' : KIND === 'dojo' ? 'On the mat' : KIND === 'barber' ? 'Fresh cuts' : KIND === 'office' ? 'Our office' : 'Our work');
 const gallery = (n) => galImgs.length >= 4 ? `<section class="sec"><div class="wrap"><div class="head-row" data-r><div><span class="kick">Photos</span><h2>${esc(galleryTitle)}</h2></div><span class="muted">Tap a photo to see it bigger</span></div>
 <div class="gal" data-r>${galImgs.slice(0, n).map((i) => `<a href="${imgs[i]}" data-lb>${`<img src="${small(i)}" alt="${esc(`${logo}, ${where}`)}" loading="lazy"${dims[i] ? ` width="800" height="${Math.round(800 * dims[i].h / dims[i].w)}"` : ''}>`}</a>`).join('')}</div></div></section>` : '';
 
-const reviewsBlock = (dark) => reviews.length ? `<section class="sec${dark ? ' dark' : ' soft'}"><div class="wrap"><div class="head-row" data-r><div><span class="kick">${esc(S.reviewSource ? `${S.reviewSource} reviews` : 'Reviews')}</span><h2>${esc(S.reviewsTitle || (KIND === 'food' ? 'What our guests say' : KIND === 'dojo' ? 'What families say' : 'What customers say'))}</h2></div>${S.reviewsUrl ? `<a class="more" href="${esc(S.reviewsUrl)}">Read all reviews</a>` : ''}</div>
+const reviewsBlock = (dark) => reviews.length ? `<section class="sec${dark ? ' dark' : ' soft'}"><div class="wrap"><div class="head-row" data-r><div><span class="kick">${esc(S.reviewSource ? `${S.reviewSource} reviews` : 'Reviews')}</span><h2>${esc(S.reviewsTitle || (KIND === 'food' ? 'What our guests say' : KIND === 'dojo' ? 'What families say' : KIND === 'barber' ? 'What clients say' : 'What customers say'))}</h2></div>${S.reviewsUrl ? `<a class="more" href="${esc(S.reviewsUrl)}">Read all reviews</a>` : ''}</div>
 <div class="rvs" data-r>${reviews.map((r, i) => `<blockquote class="rv${i ? '' : ' on'}"><p>“${esc(r.text)}”</p><footer>${S.stars ? `<span class="stars" aria-label="${S.stars} out of 5 stars">${'★'.repeat(S.stars)}</span>` : ''}${esc(r.author)}</footer></blockquote>`).join('')}
 ${reviews.length > 1 ? `<div class="rvnav"><button class="rp" aria-label="Previous review">‹</button><button class="rn" aria-label="Next review">›</button><div class="dots">${reviews.map((_, i) => `<button aria-label="Review ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('')}</div></div>` : ''}</div></div></section>` : '';
 
@@ -409,7 +415,7 @@ const faqs = [
   ...(S.quote ? [['Do you offer free quotes?', `Yes. ${callWord} ${S.phone} for a free quote.`]] : []),
   ...(S.hoursShort || S.hours?.length ? [['What are your hours?', S.hoursShort || S.hours.map(([d, h]) => `${d}: ${h}`).join(', ')]] : []),
   ...(S.faq || []),
-  [MENU ? 'How do I order or book a table?' : KIND === 'dojo' ? 'How do I sign up or try a class?' : 'How do I get started?', `${callWord} ${S.phone}${S.email ? `, or email ${S.email}` : ''}.`],
+  [MENU ? 'How do I order or book a table?' : KIND === 'dojo' ? 'How do I sign up or try a class?' : 'How do I get started?', `${S.bookUrl ? 'Book online any time, or c' + callWord.slice(1) : callWord} ${S.phone}${S.email ? `, or email ${S.email}` : ''}.`],
 ];
 const faqBlock = `<section class="sec"><div class="wrap two top"><div class="faq" data-r><span class="kick">Good to know</span><h2>Common questions</h2>${faqs.map(([q, a], i) => `<details${i ? '' : ' open'}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
 <figure class="photo tall" data-r>${img(pick(3))}</figure></div></section>`;
@@ -427,17 +433,17 @@ const menuPeek = MENU ? `<section class="sec soft"><div class="wrap"><div class=
 <div data-tabs data-r><div class="tabs" role="tablist">${MENU.map((g, i) => `<button class="tab" role="tab" aria-selected="${i ? 'false' : 'true'}" aria-controls="mt${i}" id="tb${i}">${esc(g.title)}</button>`).join('')}</div>
 ${MENU.map((g, i) => `<div class="tp" role="tabpanel" id="mt${i}" aria-labelledby="tb${i}"${i ? ' hidden' : ''}><ul class="mlist">${menuItems(g.items.slice(0, 6))}</ul></div>`).join('')}</div></div></section>` : '';
 const svcCards = `<section class="sec soft"><div class="wrap"><div class="head-row" data-r><div><span class="kick">${KIND === 'dojo' ? 'Programs' : 'What we do'}</span><h2>${esc(S.servicesTitle || (KIND === 'dojo' ? 'Classes' : MENU ? 'What we offer' : 'Services'))}</h2></div><a class="more" href="services.html">${KIND === 'dojo' ? 'All classes' : 'All services'}</a></div>
-<div class="cards" data-r>${S.services.slice(0, 6).map((s, i) => `<div class="card"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(s.title)}</h3>${s.text ? `<p>${esc(s.text)}</p>` : ''}</div>`).join('')}</div></div></section>`;
+<div class="cards" data-r>${S.services.slice(0, 6).map((s, i) => `<div class="card"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(s.title)}</h3>${s.text ? `<p>${esc(s.text)}</p>` : ''}${s.price ? `<span class="price">${esc(s.price)}</span>` : ''}</div>`).join('')}</div></div></section>`;
 
 // HOME
 const second = others[0];
 const heroHtml = SPLIT
   ? `<section class="hero split"><div class="wrap"><div class="hero-in">${openPill()}<h1>${esc(h1)}</h1><p class="lead">${esc(S.intro)}</p>
-<div class="row"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(callBtn)}</a><a class="btn ghost" href="services.html">${MENU ? 'See the menu' : KIND === 'dojo' ? 'Our classes' : 'Our services'}</a></div>
+<div class="row"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(callBtn)}</a>${S.bookUrl ? `<a class="btn ghost" href="${esc(S.bookUrl)}">Book online</a>` : ''}<a class="btn ghost" href="services.html">${MENU ? 'See the menu' : KIND === 'dojo' ? 'Our classes' : 'Our services'}</a></div>
 ${S.proof ? `<p class="proof">${S.stars ? `<span class="stars">${'★'.repeat(S.stars)}</span>` : ''}${esc(S.proof)}</p>` : ''}</div>
 ${imgs[heroI] ? `<div class="stack">${img(heroI, '', `${logo}, ${where}`, false)}${second !== undefined && dims[second] ? `<img class="b" src="${small(second)}" alt="${esc(logo)}">` : ''}</div>` : ''}</div></section>`
   : `<section class="hero full">${imgs[heroI] ? `<div class="bg" style="background-image:url('${imgs[heroI]}')"></div>` : ''}<div class="wrap"><div class="hero-in">${openPill()}<h1>${esc(h1)}</h1><p class="lead">${esc(S.intro)}</p>
-<div class="row"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(callBtn)}</a>${textOk ? `<a class="btn ghost" href="${sms(S.phone)}">Send a text</a>` : `<a class="btn ghost" href="services.html">${MENU ? 'See the menu' : KIND === 'dojo' ? 'Our classes' : 'Our services'}</a>`}</div>
+<div class="row"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(callBtn)}</a>${S.bookUrl ? `<a class="btn ghost" href="${esc(S.bookUrl)}">Book online</a>` : textOk ? `<a class="btn ghost" href="${sms(S.phone)}">Send a text</a>` : `<a class="btn ghost" href="services.html">${MENU ? 'See the menu' : KIND === 'dojo' ? 'Our classes' : 'Our services'}</a>`}</div>
 ${S.proof ? `<p class="proof">${S.stars ? `<span class="stars">${'★'.repeat(S.stars)}</span>` : ''}${esc(S.proof)}</p>` : ''}</div></div></section>`;
 
 fs.writeFileSync(path.join(OUT, 'index.html'), shell('index.html', `${logo} | ${h1}`, `
@@ -455,7 +461,7 @@ ${strip}`));
 // SERVICES / MENU
 const svcList = `<div class="svc${S.services.some((s) => s.items?.length) ? '' : ' plain'}">${S.services.map((s, i) => s.items?.length
   ? `<details${i ? '' : ' open'} data-r><summary><h3>${esc(s.title)}</h3>${s.text ? `<p>${esc(s.text)}</p>` : ''}</summary><div class="body"><ul>${s.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></details>`
-  : `<details open data-r><summary onclick="return false"><h3>${esc(s.title)}</h3>${s.text ? `<p>${esc(s.text)}</p>` : ''}</summary></details>`).join('')}</div>`;
+  : `<details open data-r><summary onclick="return false"><h3>${esc(s.title)}</h3>${s.text ? `<p>${esc(s.text)}</p>` : ''}${s.price ? `<span class="price">${esc(s.price)}</span>` : ''}</summary></details>`).join('')}</div>`;
 const servicesBody = MENU
   ? `${pageHead('Menu', S.menuH1 || 'Our menu', S.menuIntro)}
 <div class="chips"><div class="wrap">${MENU.map((g, i) => `<a class="tab" href="#m${i}">${esc(g.title)}</a>`).join('')}<input type="search" placeholder="Search the menu" aria-label="Search the menu" data-msearch></div></div>

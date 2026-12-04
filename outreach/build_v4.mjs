@@ -67,7 +67,7 @@ const small = (i) => imgs[i].replace(/\.jpg$/, 's.jpg');
 const sharpWide = (i) => dims[i] && dims[i].w >= 1400 && dims[i].w >= dims[i].h * 1.2;
 // Hero: the first sharp wide photo; otherwise the largest one, shown in a split layout at its own size.
 const heroPool = ownN && ok.some((i) => i < ownN) ? ok.filter((i) => i < ownN) : ok;
-const heroI = heroPool.find(sharpWide) ?? [...heroPool].sort((a, b) => dims[b].w - dims[a].w)[0];
+const heroI = (Number.isInteger(S.heroIndex) && ok.includes(S.heroIndex) ? S.heroIndex : undefined) ?? heroPool.find(sharpWide) ?? [...heroPool].sort((a, b) => dims[b].w - dims[a].w)[0];
 const SPLIT = heroI !== undefined && !sharpWide(heroI);
 const others = ok.filter((i) => i !== heroI);
 const pick = (n) => (others.length ? others[n % others.length] : heroI);

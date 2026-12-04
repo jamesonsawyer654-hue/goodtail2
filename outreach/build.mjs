@@ -14,8 +14,10 @@ import { ME } from './lib/me.mjs';
 const ROOT = new URL('.', import.meta.url).pathname;
 const slug = process.argv[2];
 const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'leads', slug, 'site.json'), 'utf8'));
-if (S.design === 1) {
-  execFileSync('node', [path.join(ROOT, 'build_v1.mjs'), ...process.argv.slice(2)], { stdio: 'inherit' });
+// Phone-only leads carry a placeholder address (phone-only@invalid) for the pitch tooling; it never goes on the site.
+if (/@invalid$/i.test(S.email || '')) delete S.email;
+if (S.design === 1 || S.design >= 4) {
+  execFileSync('node', [path.join(ROOT, S.design === 1 ? 'build_v1.mjs' : 'build_v4.mjs'), ...process.argv.slice(2)], { stdio: 'inherit' });
   process.exit(0);
 }
 const LIVE = process.argv.includes('--live');

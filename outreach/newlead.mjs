@@ -32,7 +32,7 @@ for (const L of specs) {
   const where = L.where || `${L.city}, ${L.state}`;
   const trade = L.trade.charAt(0).toUpperCase() + L.trade.slice(1);
   const S = {
-    design: 3, name: L.name, alias: L.slug, trade: L.trade, subtitle: where, city: L.city, state: L.state.toUpperCase(),
+    design: 4, name: L.name, alias: L.slug, trade: L.trade, subtitle: where, city: L.city, state: L.state.toUpperCase(),
     phone: L.phone, email: L.email, intro: L.intro,
     tagline: `${trade} in ${where}`, metaDescription: `${L.name}, ${where}. ${L.intro}`.slice(0, 300),
     services: pairs(L.services, 'title', 'text'), highlights: pairs(L.highlights, 'title', 'text'),

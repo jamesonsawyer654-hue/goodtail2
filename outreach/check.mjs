@@ -9,7 +9,7 @@ const slug = process.argv[2];
 const dir = path.join(ROOT, 'sites', slug);
 const shots = path.join(ROOT, 'leads', slug, 'shots');
 fs.mkdirSync(shots, { recursive: true });
-const types = { '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.js': 'text/javascript' };
 const srv = http.createServer((q, r) => {
   const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!f.startsWith(dir) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
@@ -25,6 +25,9 @@ for (const [name, vp] of [['desktop', { width: 1366, height: 900 }], ['phone', {
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.html'))) {
     await page.goto(base + f, { waitUntil: 'networkidle' }).catch(() => page.goto(base + f));
     await page.waitForTimeout(500);
+    // Scroll through the page so anything that animates in on scroll (design 4) is shown before the screenshot.
+    await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 80)); } scrollTo({ top: 0, behavior: 'instant' }); });
+    await page.waitForTimeout(700);
     const r = await page.evaluate(() => ({
       over: document.documentElement.scrollWidth - innerWidth,
       broken: [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src),

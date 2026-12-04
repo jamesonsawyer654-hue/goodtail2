@@ -71,6 +71,16 @@ Leads emailed before the redesign have `"design": 1` in site.json and are built 
 frozen photo list `lib/stock_v1.json`, so a buyer's finished site always matches the preview they saw. Don't change
 those two files.
 
+**Design 4 (since 2026-12-04, `build_v4.mjs`).** New leads get `"design": 4` and `build.mjs` hands them to
+`build_v4.mjs`. It is interactive and built around their own photos: a full-width hero (Ken Burns zoom) when they have a
+sharp wide photo (1400px+), otherwise a split hero with their photo framed beside the headline, so smaller photos
+(~600px+) still look good. Colors come from their own photos (`keepAccent: true` keeps `accent`). It adds an
+"Open now / Closed now" badge and today's row from `hours` (only when every row parses), counting stats from trust
+lines ("33 years"), a photo gallery with a lightbox (4+ own photos), a review carousel, FAQ, a visit card with map and
+copy-address, and for restaurants (`menu`) menu tabs on the home page plus a searchable menu with sticky category
+chips. Fonts and layout follow the kind of business (food, dojo, office, care, trade). Placeholder emails
+(`phone-only@invalid`) never appear on a site. Leads on design 2/3 keep their design unless rebuilt on purpose.
+
 ## Two-step email (v3, since 2026-12-03)
 
 A test of the v2 pitch from Gmail landed in Outlook's Junk folder, while a plain email went to the inbox. So now:

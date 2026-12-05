@@ -78,7 +78,9 @@ const sharpWide = (i) => dims[i] && dims[i].w >= 1400 && dims[i].w >= dims[i].h 
 const heroPool = ownN && ok.some((i) => i < ownN) ? ok.filter((i) => i < ownN) : ok;
 const heroI = (Number.isInteger(S.heroIndex) && ok.includes(S.heroIndex) ? S.heroIndex : undefined) ?? heroPool.find(sharpWide) ?? [...heroPool].sort((a, b) => dims[b].w - dims[a].w)[0];
 const SPLIT = heroI !== undefined && !sharpWide(heroI);
-const others = ok.filter((i) => i !== heroI);
+// aboutIndex: one of their photos (e.g. the family or team) kept for the About page only, shown uncropped.
+const aboutI = Number.isInteger(S.aboutIndex) && ok.includes(S.aboutIndex) && S.aboutIndex !== heroI ? S.aboutIndex : undefined;
+const others = ok.filter((i) => i !== heroI && i !== aboutI);
 // No photo is used twice on a page: past the last one, a section simply goes without (its column closes up).
 const pick = (n) => others[n];
 
@@ -284,6 +286,7 @@ p{margin:0 0 1em;text-wrap:pretty}
 .two .lede{font-size:clamp(19px,1.8vw,21px);color:var(--ink)}.two p{color:var(--muted)}.two p.lede{color:var(--ink)}
 .photo{margin:0;position:relative}.photo img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r)}
 .photo.tall img{aspect-ratio:4/5}
+.photo.own img{aspect-ratio:auto}
 figure:empty{display:none}.two:has(>figure:empty){grid-template-columns:minmax(0,760px)}
 .checks{list-style:none;padding:0;margin:24px 0 28px}.checks li{margin:0 0 12px;color:var(--ink)}
 .head-row{display:flex;justify-content:space-between;align-items:end;gap:12px 24px;flex-wrap:wrap;margin-bottom:clamp(30px,4vw,48px)}.head-row h2{margin:0}
@@ -678,7 +681,7 @@ fs.writeFileSync(path.join(OUT, 'services.html'), shell('services.html', `${MENU
 fs.writeFileSync(path.join(OUT, 'about.html'), shell('about.html', `About | ${logo}`, `
 ${pageHead('About', S.about?.title || `About ${logo}`)}
 <section class="sec"><div class="wrap two top"><div>${(S.about?.paragraphs || []).map((p, i) => `<p${i ? '' : ' class="lede"'}>${esc(p)}</p>`).join('')}${checks}</div>
-<figure data-r class="photo tall">${img(pick(3) ?? pick(0))}</figure></div></section>
+${aboutI !== undefined ? `<figure data-r class="photo own">${img(aboutI)}</figure>` : `<figure data-r class="photo tall">${img(pick(3) ?? pick(0))}</figure>`}</div></section>
 ${band}
 ${teamBlock}
 ${sectionsFor('about')}

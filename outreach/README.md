@@ -28,6 +28,11 @@ landing in spam" below). Replies and payments are still handled.
    set `pitch.photosFrom` if the photos came from somewhere other than `pitch.source`).
    No usable photos of their own: set `stock` to a trade in `lib/stock.json` (free Pexels photos, no attribution
    required); the site footer and the email say the photos are placeholders.
+   **Always check before stock (Jameson, 2026-12-05):** before any lead goes out on stock photos, render the old site
+   and its inner pages (about, gallery, team, facility, classes) in a browser and look at every photo it shows, not
+   just the HTML. Photos of their own office, shop, staff at work, classes or food count; headshots alone, logos and
+   stock photos they bought don't. If they have two or more usable photos, use `fillStock: true` so theirs lead and
+   stock fills the rest; with four or more, drop stock entirely.
    Set `state` (two letters): the email says "here in Massachusetts" only when it is `MA`.
 3. `NODE_USE_ENV_PROXY=1 node outreach/go.mjs <slug>` builds the site, checks it on desktop and phone,
    publishes it to `https://<slug>--sawyer-web-previews.netlify.app`, and writes the email to `email.json`.

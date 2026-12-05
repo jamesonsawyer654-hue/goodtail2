@@ -214,8 +214,8 @@ p{margin:0 0 1em;text-wrap:pretty}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:86px;transition:min-height .3s var(--ease)}.hdr.scrolled .nav{min-height:68px}
 .logo{text-decoration:none;color:var(--ink);min-width:0}.logo b{display:block;font:var(--hw) 27px/1 var(--head);letter-spacing:var(--tr);color:var(--hi)}
 .logo span{display:block;font-size:13.5px;color:var(--muted);margin-top:5px}
-.links{display:flex;align-items:center;gap:30px}
-.links a:not(.btn){color:var(--ink);text-decoration:none;font-weight:600;font-size:16px;position:relative;padding:6px 0}
+.links{display:flex;align-items:center;gap:clamp(16px,1.9vw,30px)}
+.links a:not(.btn){color:var(--ink);text-decoration:none;font-weight:600;font-size:16px;white-space:nowrap;position:relative;padding:6px 0}
 .links a:not(.btn):after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--cta);transform:scaleX(0);transform-origin:right;transition:transform .45s var(--ease)}
 .links a:not(.btn):hover:after,.links a.on:after{transform:scaleX(1);transform-origin:left}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:15px 26px;border-radius:var(--r);font:700 16px/1.2 var(--body);text-decoration:none!important;border:2px solid transparent;white-space:nowrap;cursor:pointer;
@@ -414,6 +414,10 @@ html:not(.js) .rv{display:block;margin-bottom:30px}html:not(.js) .rvnav{display:
 .js [data-r]{clip-path:inset(0 0 100% 0);transition:clip-path 1.1s var(--ease)}
 .js [data-r].in{clip-path:inset(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js [data-r]{clip-path:none}.hero.band .shot img{transform:none!important}}
+${EXTRA.length ? `@media (min-width:961px) and (max-width:1180px){ .burger{display:block}
+ .links{position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 24px 22px;box-shadow:0 24px 30px -10px rgba(0,0,0,.18);
+  transform:translateY(-8px);opacity:0;visibility:hidden;transition:opacity .25s,transform .35s var(--ease),visibility .25s}
+ .links.open{transform:none;opacity:1;visibility:visible}.links a:not(.btn){padding:15px 0;border-bottom:1px solid var(--line)}.links a:not(.btn):after{display:none}.links .btn{margin-top:16px}}` : ''}
 @media (max-width:960px){
  .burger{display:block}
  .links{position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 24px 22px;box-shadow:0 24px 30px -10px rgba(0,0,0,.18);
@@ -616,7 +620,7 @@ ${SVC === 'index' ? `<div class="follow" aria-hidden="true">${[...new Set(svcPho
 // Everything else their old site said lives in `sections` ({title, paragraphs, list, page: home|services|about|contact})
 // and `team` ({name, role, bio, photo}), so the new site never carries less than the old one.
 const sectionsFor = (page, list) => (list || (S.sections || []).filter((x) => (x.page || 'about') === page)).map((x, k) => `<section class="sec${k % 2 ? ' soft' : ''}"><div class="wrap ed"><h2>${esc(x.title)}</h2><div>
-${(x.paragraphs || []).map((p, i) => `<p${i ? '' : ' class="lede"'}>${esc(p)}</p>`).join('')}${x.list?.length ? `<ul class="checks">${x.list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}${x.link ? `<a class="more" href="${esc(x.link.url)}">${esc(x.link.text)}</a>` : ''}</div></div></section>`).join('');
+${(x.paragraphs || []).map((p, i) => `<p${i ? '' : ' class="lede"'}>${esc(p)}</p>`).join('')}${x.list?.length ? `<ul class="checks">${x.list.map((l) => `<li>${l && l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)}</a>` : esc(l)}</li>`).join('')}</ul>` : ''}${x.link ? `<a class="more" href="${esc(x.link.url)}">${esc(x.link.text)}</a>` : ''}</div></div></section>`).join('');
 // Before and after: drag (or use the arrow keys on) the handle to wipe between their two photos.
 const baList = (S.beforeAfter || []).map((x, k) => ({ ...x, img: baImg[k] })).filter((x) => x.img);
 const baBlock = baList.length ? `<section class="sec"><div class="wrap"><div class="head-row"><div><h2>${esc(S.beforeAfterTitle || 'Before and after')}</h2><p class="src">Drag the handle to compare</p></div></div>

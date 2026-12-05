@@ -19,6 +19,8 @@ const ROOT = new URL('.', import.meta.url).pathname;
 const slug = process.argv[2];
 const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'leads', slug, 'site.json'), 'utf8'));
 if (/@invalid$/i.test(S.email || '')) delete S.email;
+// siteEmail: the public address on their own site, shown on the new site without touching the pitch fields.
+if (S.siteEmail) S.email = S.siteEmail;
 const LIVE = process.argv.includes('--live');
 const OUT = path.join(ROOT, 'sites', LIVE ? `${slug}-live` : slug);
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -65,6 +67,11 @@ if (usingStock) {
 const imgs = [];
 for (const [i, u] of sources.entries()) imgs.push(await grab(u, i));
 const ok = imgs.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
+// Team headshots and before/after pairs from their site are downloaded too (never hot-linked); 800px copies are used.
+const teamImg = [];
+for (const [k, t] of (S.team || []).entries()) teamImg[k] = t.photo ? await grab(t.photo, `t${k}`) : null;
+const baImg = [];
+for (const [k, x] of (S.beforeAfter || []).entries()) { const a = await grab(x.before, `ba${k}`); const b = await grab(x.after, `bb${k}`); baImg[k] = a && b ? [a, b] : null; }
 const small = (i) => imgs[i].replace(/\.jpg$/, 's.jpg');
 const sharpWide = (i) => dims[i] && dims[i].w >= 1400 && dims[i].w >= dims[i].h * 1.2;
 // Hero: the first sharp wide photo; otherwise the largest one, shown in a split layout at its own size.
@@ -92,7 +99,10 @@ const callWord = textOk ? 'Call or text' : 'Call';
 const callBtn = S.quote ? 'Call for a free quote' : `Call ${S.phone}`;
 const reviews = S.reviews || [];
 const MENU = S.menu?.length ? S.menu : null;
-const pages = [['index.html', 'Home'], ['services.html', MENU ? 'Menu' : 'Services'], ['about.html', 'About'], ['contact.html', 'Contact']];
+// Extra pages (site.json "pages": [{slug, title, nav, intro, sections, reviews, beforeAfter, gallery}]) hold everything else their
+// old site had. The first two join the main menu; all of them are listed in the footer.
+const EXTRA = (S.pages || []).map((x) => ({ ...x, file: `${x.slug}.html`, label: x.nav || x.title }));
+const pages = [['index.html', 'Home'], ['services.html', MENU ? 'Menu' : 'Services'], ['about.html', 'About'], ...EXTRA.slice(0, 2).map((x) => [x.file, x.label]), ['contact.html', 'Contact']];
 const blob = `${S.trade} ${S.stock || ''} ${S.name}`;
 const KIND = S.kind4 || (MENU || /restaurant|pizz|cafe|café|bakery|deli|grill|diner|bistro|kitchen|tavern|pub\b|bar\b|sushi|taqueria|bbq|ice cream/i.test(blob) ? 'food'
   : /karate|martial|dojo|kung fu|taekwondo|tae kwon|jiu|mma|tang soo|kajukenbo|kenpo|kempo|boxing|krav/i.test(blob) ? 'dojo'
@@ -282,6 +292,16 @@ figure:empty{display:none}.two:has(>figure:empty){grid-template-columns:minmax(0
 .more:after{content:"";width:22px;height:2px;background:var(--cta);transition:width .45s var(--ease)}.more:hover:after{width:38px}
 .sec.dark .more{color:#fff}
 .ed{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:20px 64px;align-items:start}.ed p{color:var(--muted);max-width:68ch}.ed p.lede{color:var(--ink)}
+.bas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}.ba{margin:0}.bas:has(>.ba:only-child){max-width:760px}
+.bawrap{position:relative;border-radius:var(--r);overflow:hidden;aspect-ratio:4/3;background:var(--deep);user-select:none;touch-action:pan-y}
+.bawrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.bef{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.bawrap input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.hd{position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:#fff;pointer-events:none;box-shadow:0 0 12px rgba(0,0,0,.4)}
+.hd:after{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35);
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l-6 6 6 6M15 6l6 6-6 6'/%3E%3C/svg%3E");background-size:22px;background-repeat:no-repeat;background-position:center}
+.bawrap:has(input:focus-visible) .hd:after{outline:3px solid var(--cta);outline-offset:2px}
+.tag{position:absolute;top:12px;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:600;pointer-events:none}.tag.l{left:12px}.tag.r{right:12px}
+.ba figcaption{margin-top:12px;color:var(--muted)}.ba figcaption b{color:var(--ink)}
 .team{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .team li{display:grid;grid-template-columns:auto minmax(0,.8fr) minmax(0,1.4fr);gap:8px 40px;align-items:start;padding:28px 0;border-bottom:1px solid var(--line)}
 .team img{width:88px;height:88px;border-radius:50%;object-fit:cover}.team li:not(:has(img)){grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr)}
@@ -350,7 +370,7 @@ figure:empty{display:none}.two:has(>figure:empty){grid-template-columns:minmax(0
 .rvs{position:relative;max-width:900px}
 .rv{display:none;margin:0}.rv.on{display:block}.js .rv.on p{animation:fadein .7s var(--ease)}
 .rv p{font:var(--hw) clamp(24px,2.8vw,34px)/1.32 var(--head);letter-spacing:var(--tr);text-transform:none;margin:0 0 20px}.rv footer{color:var(--muted);font-weight:600;display:flex;align-items:center}
-.sec.dark .rv footer{color:#b4b8bd}
+.rv.long p{font-size:clamp(20px,2vw,25px);line-height:1.42}.sec.dark .rv footer{color:#b4b8bd}
 .rvnav{display:flex;align-items:center;gap:10px;margin-top:30px}
 .dots{display:flex;gap:8px;margin-left:10px}.dots button{width:9px;height:9px;padding:0;border:0;border-radius:9px;color:inherit;background:currentColor;opacity:.3;cursor:pointer;transition:width .45s var(--ease),opacity .3s}.dots button.on{opacity:1;width:26px}
 html:not(.js) .rv{display:block;margin-bottom:30px}html:not(.js) .rvnav{display:none}
@@ -385,7 +405,7 @@ html:not(.js) .rv{display:block;margin-bottom:30px}html:not(.js) .rvnav{display:
 .contact-cards a{display:block;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px;transition:border-color .3s,transform .45s var(--ease)}
 .contact-cards a:hover{border-color:var(--cta);transform:translateY(-3px)}.contact-cards b{display:block;font-size:20px;color:var(--hi);margin-top:4px;overflow-wrap:anywhere}.contact-cards span{color:var(--muted);font-size:15px}
 .ftr{background:${THEME === 'dark' ? '#08090a' : '#111214'};color:#b9bfc6;font-size:15px}.ftr a{color:#fff;text-decoration:none}.ftr a:hover{text-decoration:underline}
-.ftr-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:36px;padding-top:64px;padding-bottom:40px}
+.ftr-grid{display:grid;grid-template-columns:${EXTRA.length ? '1.3fr 1fr .8fr 1fr' : '1.4fr 1fr 1fr'};gap:36px;padding-top:64px;padding-bottom:40px}
 .ftr-name{font:var(--hw) 28px/1.05 var(--head);letter-spacing:var(--tr);color:#fff;margin-bottom:12px}.ftr h4{margin:0 0 10px;color:#fff;font-size:15px}.ftr p{margin:0}
 .ftr .hours td{padding:2px 8px 2px 0}.ftr .hours tr.today td{color:#fff}.ftr .hours tr.today td:first-child:after{color:#8b929a}
 .fine{border-top:1px solid #262a30;padding-top:18px;padding-bottom:26px;font-size:13px;color:#8a9199}
@@ -511,6 +531,7 @@ ${banner}
 <footer class="ftr"><div class="wrap ftr-grid">
 <div><div class="ftr-name">${esc(logo)}</div><p>${esc(S.footerBlurb || S.intro)}</p></div>
 <div><h4>Contact</h4><p><a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? `<br><a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}<br>${esc(S.address || where)}${S.address ? `<br><a href="${dirUrl}">Get directions</a>` : ''}</p></div>
+${EXTRA.length ? `<div><h4>More</h4><p>${EXTRA.map((x) => `<a href="${x.file}">${esc(x.label)}</a>`).join('<br>')}</p></div>` : ''}
 <div><h4>${S.hours?.length ? 'Hours' : 'Pages'}</h4>${S.hours?.length ? hoursTable() : `<p>${pages.map(([f, l]) => `<a href="${f}">${l}</a>`).join('<br>')}</p>`}</div>
 </div><div class="wrap fine">© ${new Date().getFullYear()} ${esc(S.name)}${LIVE ? '' : ` · Website preview${usingStock ? (ownN ? ', with some stock photos as placeholders' : ', with stock photos as placeholders') : ''}`}</div></footer>
 <div class="callbar"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}Call</a>${textOk ? `<a class="btn line" href="${sms(S.phone)}">Text</a>` : S.address ? `<a class="btn line" href="${dirUrl}">${icon.pin}Directions</a>` : `<a class="btn line" href="contact.html">Contact</a>`}</div>
@@ -542,11 +563,12 @@ const gallery = (n) => galImgs.length >= 4 ? (GAL === 'strip'
   : `<section class="sec"><div class="wrap">${galleryHead}<div class="gal">${galImgs.slice(0, n).map((i) => `<div data-r>${galLink(i)}</div>`).join('')}</div></div></section>`) : '';
 
 const rvTitle = esc(S.reviewsTitle || (KIND === 'food' ? 'What our guests say' : KIND === 'dojo' ? 'What families say' : KIND === 'barber' ? 'What clients say' : 'What customers say'));
-const rvHead = `<div class="head-row"><div><h2>${rvTitle}</h2>${S.reviewSource ? `<p class="src">From ${esc(S.reviewSource)} reviews</p>` : ''}</div>${S.reviewsUrl ? `<a class="more" href="${esc(S.reviewsUrl)}">Read all reviews</a>` : ''}</div>`;
-const reviewsBlock = (dark) => !reviews.length ? '' : `<section class="sec${dark ? ' dark' : ' soft'}"><div class="wrap">${rvHead}${RV === 'wall'
-  ? `<div class="wall">${reviews.slice(0, 6).map((r) => `<blockquote><p>“${esc(r.text)}”</p><footer>${starsHtml(S.stars)}${esc(r.author)}</footer></blockquote>`).join('')}</div>`
-  : `<div class="rvs">${reviews.map((r, i) => `<blockquote class="rv${i ? '' : ' on'}"><p>“${esc(r.text)}”</p><footer>${starsHtml(S.stars)}${esc(r.author)}</footer></blockquote>`).join('')}
-${reviews.length > 1 ? `<div class="rvnav"><button class="rb rp" aria-label="Previous review">${icon.left}</button><button class="rb rn" aria-label="Next review">${icon.right}</button><div class="dots">${reviews.map((_, i) => `<button aria-label="Review ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('')}</div></div>` : ''}</div>`}</div></section>`;
+const revPage = EXTRA.find((x) => x.reviews);
+const rvHead = `<div class="head-row"><div><h2>${rvTitle}</h2>${S.reviewSource ? `<p class="src">From ${esc(S.reviewSource)} reviews</p>` : ''}</div>${revPage && reviews.length > 8 ? `<a class="more" href="${revPage.file}">Read all ${reviews.length} ${KIND === 'office' ? 'testimonials' : 'reviews'}</a>` : S.reviewsUrl ? `<a class="more" href="${esc(S.reviewsUrl)}">Read all reviews</a>` : ''}</div>`;
+const reviewsBlock = (dark, all) => !reviews.length ? '' : `<section class="sec${dark ? ' dark' : ' soft'}"><div class="wrap">${rvHead}${RV === 'wall' || all
+  ? `<div class="wall">${reviews.slice(0, all ? 99 : 6).map((r) => `<blockquote><p>“${esc(r.text)}”</p><footer>${starsHtml(S.stars)}${esc(r.author)}</footer></blockquote>`).join('')}</div>`
+  : `<div class="rvs">${reviews.slice(0, 8).map((r, i) => `<blockquote class="rv${i ? '' : ' on'}${r.text.length > 220 ? ' long' : ''}"><p>“${esc(r.text)}”</p><footer>${starsHtml(S.stars)}${esc(r.author)}</footer></blockquote>`).join('')}
+${reviews.length > 1 ? `<div class="rvnav"><button class="rb rp" aria-label="Previous review">${icon.left}</button><button class="rb rn" aria-label="Next review">${icon.right}</button><div class="dots">${reviews.slice(0, 8).map((_, i) => `<button aria-label="Review ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('')}</div></div>` : ''}</div>`}</div></section>`;
 
 const svcNames = S.services.map((x) => x.title);
 const faqs = [
@@ -593,9 +615,14 @@ ${SVC === 'index' ? `<div class="follow" aria-hidden="true">${[...new Set(svcPho
 
 // Everything else their old site said lives in `sections` ({title, paragraphs, list, page: home|services|about|contact})
 // and `team` ({name, role, bio, photo}), so the new site never carries less than the old one.
-const sectionsFor = (page) => (S.sections || []).filter((x) => (x.page || 'about') === page).map((x, k) => `<section class="sec${k % 2 ? ' soft' : ''}"><div class="wrap ed"><h2>${esc(x.title)}</h2><div>
+const sectionsFor = (page, list) => (list || (S.sections || []).filter((x) => (x.page || 'about') === page)).map((x, k) => `<section class="sec${k % 2 ? ' soft' : ''}"><div class="wrap ed"><h2>${esc(x.title)}</h2><div>
 ${(x.paragraphs || []).map((p, i) => `<p${i ? '' : ' class="lede"'}>${esc(p)}</p>`).join('')}${x.list?.length ? `<ul class="checks">${x.list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}${x.link ? `<a class="more" href="${esc(x.link.url)}">${esc(x.link.text)}</a>` : ''}</div></div></section>`).join('');
-const teamBlock = S.team?.length ? `<section class="sec soft"><div class="wrap"><div class="head-row"><h2>${esc(S.teamTitle || 'Our team')}</h2></div><ul class="team">${S.team.map((t) => `<li>${t.photo ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}" loading="lazy">` : ''}<div><h3>${esc(t.name)}</h3>${t.role ? `<p class="role">${esc(t.role)}</p>` : ''}</div>${t.bio ? `<p>${esc(t.bio)}</p>` : '<p></p>'}</li>`).join('')}</ul></div></section>` : '';
+// Before and after: drag (or use the arrow keys on) the handle to wipe between their two photos.
+const baList = (S.beforeAfter || []).map((x, k) => ({ ...x, img: baImg[k] })).filter((x) => x.img);
+const baBlock = baList.length ? `<section class="sec"><div class="wrap"><div class="head-row"><div><h2>${esc(S.beforeAfterTitle || 'Before and after')}</h2><p class="src">Drag the handle to compare</p></div></div>
+<div class="bas">${baList.map((x) => `<figure class="ba"><div class="bawrap" data-ba style="--p:50%"><img src="${x.img[1]}" alt="${esc(`${x.title || 'Result'}, after`)}" loading="lazy"><div class="bef"><img src="${x.img[0]}" alt="${esc(`${x.title || 'Result'}, before`)}" loading="lazy"></div>
+<span class="tag l">Before</span><span class="tag r">After</span><input type="range" min="0" max="100" value="50" aria-label="${esc(`Compare before and after${x.title ? `: ${x.title}` : ''}`)}"><span class="hd" aria-hidden="true"></span></div>${x.title || x.text ? `<figcaption><b>${esc(x.title || '')}</b>${x.text ? ` ${esc(x.text)}` : ''}</figcaption>` : ''}</figure>`).join('')}</div></div></section>` : '';
+const teamBlock = S.team?.length ? `<section class="sec soft"><div class="wrap"><div class="head-row"><h2>${esc(S.teamTitle || 'Our team')}</h2></div><ul class="team">${S.team.map((t) => `<li>${teamImg[S.team.indexOf(t)] ? `<img src="${teamImg[S.team.indexOf(t)].replace(/\.jpg$/, 's.jpg')}" alt="${esc(t.name)}" loading="lazy">` : ''}<div><h3>${esc(t.name)}</h3>${t.role ? `<p class="role">${esc(t.role)}</p>` : ''}</div>${t.bio ? `<p>${esc(t.bio)}</p>` : '<p></p>'}</li>`).join('')}</ul></div></section>` : '';
 
 // HOME
 const second = others[0];
@@ -621,6 +648,7 @@ ${band}
 ${menuPeek || svcCards}
 ${gallery(9)}
 ${reviewsBlock(true)}
+${baList.length && S.beforeAfterHome !== false ? baBlock : ''}
 ${sectionsFor('home')}
 ${faqBlock}
 ${visit}
@@ -640,7 +668,7 @@ const servicesBody = MENU
 <div class="aside"><figure data-r class="photo">${img(pick(2) ?? pick(0))}</figure>
 ${S.areas?.length ? `<div class="box"><h3>Where we work</h3><p>${esc(listJoin(S.areas))}${S.areaNote ? `. ${esc(S.areaNote)}` : ' and nearby'}.</p></div>` : ''}
 <div class="box"><h3>${S.quote ? 'Free quotes' : 'Questions?'}</h3><p>${callWord} <a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? ` or email <a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}.</p></div></div></div></section>`;
-fs.writeFileSync(path.join(OUT, 'services.html'), shell('services.html', `${MENU ? 'Menu' : 'Services'} | ${logo}`, `${servicesBody}\n${sectionsFor('services')}\n${strip}`));
+fs.writeFileSync(path.join(OUT, 'services.html'), shell('services.html', `${MENU ? 'Menu' : 'Services'} | ${logo}`, `${servicesBody}\n${baBlock}\n${sectionsFor('services')}\n${strip}`));
 
 // ABOUT
 fs.writeFileSync(path.join(OUT, 'about.html'), shell('about.html', `About | ${logo}`, `
@@ -653,6 +681,17 @@ ${sectionsFor('about')}
 ${S.values?.length ? `<section class="sec soft"><div class="wrap"><div class="head-row"><h2>What we stand for</h2></div>${rowsHtml(S.values, null, null)}</div></section>` : ''}
 ${gallery(12)}
 ${reviewsBlock(true)}${strip}`));
+
+// EXTRA PAGES
+for (const x of EXTRA) {
+  fs.writeFileSync(path.join(OUT, x.file), shell(x.file, `${x.title} | ${logo}`, `
+${pageHead(x.label, x.title, x.intro)}
+${x.beforeAfter ? baBlock : ''}
+${sectionsFor(null, x.sections || [])}
+${x.gallery ? gallery(24) : ''}
+${x.reviews ? reviewsBlock(true, true) : ''}
+${strip}`));
+}
 
 // CONTACT
 fs.writeFileSync(path.join(OUT, 'contact.html'), shell('contact.html', `Contact | ${logo}`, `
@@ -722,6 +761,7 @@ addEventListener('pointerup',function(){if(!down)return;down=false;setTimeout(fu
 st.addEventListener('click',function(e){if(moved){e.preventDefault();e.stopImmediatePropagation();moved=0}},true)});
 var par=d.querySelector('[data-par] img');if(par&&!rm){var pt=0;function pf(){pt=0;var r=par.parentNode.getBoundingClientRect(),v=innerHeight;if(r.bottom<0||r.top>v)return;var k=(r.top+r.height/2-v/2)/v;par.style.transform='translate3d(0,'+(k*-6).toFixed(2)+'%,0)'}
 addEventListener('scroll',function(){if(!pt)pt=requestAnimationFrame(pf)},{passive:true});pf()}
+d.querySelectorAll('[data-ba]').forEach(function(w){var r=w.querySelector('input');function u(){w.style.setProperty('--p',r.value+'%')}r.addEventListener('input',u);u()});
 d.querySelectorAll('[data-copy]').forEach(function(c){c.addEventListener('click',function(){var t=c.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){c.textContent='Copied!';setTimeout(function(){c.textContent='Copy address'},1800)},function(){})})});
 })();`;
 fs.writeFileSync(path.join(OUT, 'site.js'), js);

@@ -546,7 +546,7 @@ ${EXTRA.length ? `<div><h4>More</h4><p>${EXTRA.map((x) => `<a href="${x.file}">$
 const img = (i, cls = '', alt = `${logo}, ${where}`, lazy = true) => (i === undefined || !imgs[i] ? '' : `<img src="${imgs[i]}"${dims[i] ? ` width="${Math.min(1600, dims[i].w)}" height="${Math.round(Math.min(1600, dims[i].w) * dims[i].h / dims[i].w)}"` : ''} alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''}${cls ? ` class="${cls}"` : ''}>`);
 const pageHead = (crumb, title, sub) => `<section class="phead"><div class="wrap"><p class="crumb"><a href="index.html">Home</a> / ${esc(crumb)}</p><h1>${words(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}</div></section>`;
 const strip = `<section class="cta-strip"><div class="wrap"><div><h2>${esc(S.stripTitle || (MENU ? 'Hungry? Give us a call.' : `${callWord} ${S.phone}`))}</h2><p>${esc(S.stripText || S.hoursShort || (S.address ? S.address : where))}</p></div>
-<div class="hero-row" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(MENU ? `Call ${S.phone}` : 'Call now')}</a>${S.bookUrl ? `<a class="btn ghost" href="${esc(S.bookUrl)}">Book online</a>` : textOk ? `<a class="btn ghost" href="${sms(S.phone)}">Send a text</a>` : S.address ? `<a class="btn ghost" href="${dirUrl}">Get directions</a>` : S.email ? `<a class="btn ghost" href="mailto:${esc(S.email)}">Email us</a>` : ''}</div></div></section>`;
+<div class="hero-row" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(MENU ? `Call ${S.phone}` : 'Call now')}</a>${S.bookUrl ? `<a class="btn ghost" href="${esc(S.bookUrl)}">${esc(S.bookLabel || (MENU ? "Order online" : "Book online"))}</a>` : textOk ? `<a class="btn ghost" href="${sms(S.phone)}">Send a text</a>` : S.address ? `<a class="btn ghost" href="${dirUrl}">Get directions</a>` : S.email ? `<a class="btn ghost" href="mailto:${esc(S.email)}">Email us</a>` : ''}</div></div></section>`;
 
 // Numbers from their own trust facts ("33 years", "289 reviews") count up as they scroll into view.
 const stats = []; const ticks = [];
@@ -597,8 +597,8 @@ ${S.hours?.length ? `<div><dt>Hours</dt><dd>${hoursTable()}</dd></div>` : ''}</d
 
 const menuItems = (items) => items.map((i) => `<li><div class="it"><span>${esc(i.name)}</span>${i.price ? `<i></i><span>${esc(String(i.price))}</span>` : ''}</div>${i.desc ? `<p>${esc(i.desc)}</p>` : ''}</li>`).join('');
 const menuPeek = MENU ? `<section class="sec soft"><div class="wrap"><div class="head-row"><div><h2>From the menu</h2></div><a class="more" href="services.html">See the full menu</a></div>
-<div data-tabs><div class="tabs" role="tablist">${MENU.map((g, i) => `<button class="tab" role="tab" aria-selected="${i ? 'false' : 'true'}" aria-controls="mt${i}" id="tb${i}">${esc(g.title)}</button>`).join('')}</div>
-${MENU.map((g, i) => `<div class="tp" role="tabpanel" id="mt${i}" aria-labelledby="tb${i}"${i ? ' hidden' : ''}><ul class="mlist">${menuItems(g.items.slice(0, 6))}</ul></div>`).join('')}</div></div></section>` : '';
+<div data-tabs><div class="tabs" role="tablist">${MENU.slice(0, 5).map((g, i) => `<button class="tab" role="tab" aria-selected="${i ? 'false' : 'true'}" aria-controls="mt${i}" id="tb${i}">${esc(g.title)}</button>`).join('')}</div>
+${MENU.slice(0, 5).map((g, i) => `<div class="tp" role="tabpanel" id="mt${i}" aria-labelledby="tb${i}"${i ? ' hidden' : ''}><ul class="mlist">${menuItems(g.items.slice(0, 6))}</ul></div>`).join('')}</div></div></section>` : '';
 // Services on the home page, in one of three layouts: editorial rows, rows that show a photo following the pointer, or a
 // bento grid led by a photo. Every row links to the services page.
 const svcTitle = esc(S.servicesTitle || (KIND === 'dojo' ? 'Classes' : MENU ? 'What we offer' : 'Services'));
@@ -631,7 +631,7 @@ const teamBlock = S.team?.length ? `<section class="sec soft"><div class="wrap">
 // HOME
 const second = others[0];
 // Hero, in the composition picked for this business. A soft photo only ever gets the split layout, at its own size.
-const heroBtns = (ghost2) => `<div class="row"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(callBtn)}</a>${S.bookUrl ? `<a class="btn ghost" href="${esc(S.bookUrl)}">Book online</a>` : ghost2 && textOk ? `<a class="btn ghost" href="${sms(S.phone)}">Send a text</a>` : `<a class="btn ghost" href="services.html">${MENU ? 'See the menu' : KIND === 'dojo' ? 'Our classes' : 'Our services'}</a>`}</div>`;
+const heroBtns = (ghost2) => `<div class="row"><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(callBtn)}</a>${S.bookUrl ? `<a class="btn ghost" href="${esc(S.bookUrl)}">${esc(S.bookLabel || (MENU ? "Order online" : "Book online"))}</a>` : ghost2 && textOk ? `<a class="btn ghost" href="${sms(S.phone)}">Send a text</a>` : `<a class="btn ghost" href="services.html">${MENU ? 'See the menu' : KIND === 'dojo' ? 'Our classes' : 'Our services'}</a>`}</div>`;
 const proofHtml = S.proof ? `<p class="proof">${starsHtml(S.stars)}${esc(S.proof)}</p>` : '';
 const heroHtml = {
   split: () => `<section class="hero split"><div class="wrap"><div class="hero-in">${openPill()}<h1>${words(h1)}</h1><p class="lead">${esc(S.intro)}</p>${heroBtns(false)}${proofHtml}</div>

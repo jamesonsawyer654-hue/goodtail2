@@ -576,7 +576,7 @@ ${reviews.length > 1 ? `<div class="rvnav"><button class="rb rp" aria-label="Pre
 
 const svcNames = S.services.map((x) => x.title);
 const faqs = [
-  MENU ? ["What's on the menu?", `${(t => t.charAt(0).toUpperCase() + t.slice(1))(listJoin(MENU.map((g) => g.title.toLowerCase())))}. The menu page has everything, with prices.`]
+  MENU ? ["What's on the menu?", `${(t => t.charAt(0).toUpperCase() + t.slice(1))(listJoin(MENU.slice(0, 7).map((g) => g.title.toLowerCase())))}${MENU.length > 7 ? ', and more' : ''}. The menu page has everything${MENU.some((g) => g.items.some((i) => i.price)) ? ', with prices' : ''}.`]
     : [KIND === 'dojo' ? 'What classes do you offer?' : 'What services do you offer?', `${listJoin(svcNames.slice(0, 8))}${svcNames.length > 8 ? ', and more' : ''}.`],
   ...(S.address ? [['Where are you?', `${S.address}.`]] : S.areas?.length ? [['What areas do you serve?', `${listJoin(S.areas)}${S.areaNote ? `. ${S.areaNote}` : ' and nearby'}.`]] : []),
   ...(S.quote ? [['Do you offer free quotes?', `Yes. ${callWord} ${S.phone} for a free quote.`]] : []),

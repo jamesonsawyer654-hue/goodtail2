@@ -28,6 +28,13 @@ landing in spam" below). Replies and payments are still handled.
    set `pitch.photosFrom` if the photos came from somewhere other than `pitch.source`).
    No usable photos of their own: set `stock` to a trade in `lib/stock.json` (free Pexels photos, no attribution
    required); the site footer and the email say the photos are placeholders.
+   **Everything the old site had (Jameson, 2026-12-05):** the new site never carries less than the old one. Crawl every
+   page of the old site (rendered, frames included; slow down if a page shows a bot check) and carry over every real fact:
+   all services, full hours, team members with their roles and bios, credentials, history, insurance accepted, new
+   patient or sign-up steps, policies, directions and parking, prices, class schedules. Put staff in `team`
+   ([{name, role, bio, photo}]) and anything without its own field in `sections` ([{page: home|services|about|contact,
+   title, paragraphs, list}]); common questions their site answers go in `faq`. Skip only web-designer credits, hit
+   counters, dead links and copyright lines. Keep their wording close; fix obvious typos.
    **Always check before stock (Jameson, 2026-12-05):** before any lead goes out on stock photos, render the old site
    and its inner pages (about, gallery, team, facility, classes) in a browser and look at every photo it shows, not
    just the HTML. Photos of their own office, shop, staff at work, classes or food count; headshots alone, logos and

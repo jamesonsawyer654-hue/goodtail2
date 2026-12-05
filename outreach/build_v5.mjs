@@ -281,6 +281,11 @@ figure:empty{display:none}.two:has(>figure:empty){grid-template-columns:minmax(0
 .more{display:inline-flex;align-items:center;gap:8px;font-weight:700;text-decoration:none;color:var(--ink)}
 .more:after{content:"";width:22px;height:2px;background:var(--cta);transition:width .45s var(--ease)}.more:hover:after{width:38px}
 .sec.dark .more{color:#fff}
+.ed{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:20px 64px;align-items:start}.ed p{color:var(--muted);max-width:68ch}.ed p.lede{color:var(--ink)}
+.team{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.team li{display:grid;grid-template-columns:auto minmax(0,.8fr) minmax(0,1.4fr);gap:8px 40px;align-items:start;padding:28px 0;border-bottom:1px solid var(--line)}
+.team img{width:88px;height:88px;border-radius:50%;object-fit:cover}.team li:not(:has(img)){grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr)}
+.team h3{margin:0;font-size:clamp(21px,2vw,26px)}.team .role{margin:4px 0 0;color:var(--hi);font-weight:600}.team p{margin:0;color:var(--muted)}
 .price{font:700 19px var(--body);color:var(--hi);white-space:nowrap}
 
 /* services: editorial rows */
@@ -395,7 +400,7 @@ html:not(.js) .rv{display:block;margin-bottom:30px}html:not(.js) .rvnav{display:
   transform:translateY(-8px);opacity:0;visibility:hidden;transition:opacity .25s,transform .35s var(--ease),visibility .25s}
  .links.open{transform:none;opacity:1;visibility:visible}.links a:not(.btn){padding:15px 0;border-bottom:1px solid var(--line)}.links a:not(.btn):after{display:none}.links .btn{margin-top:16px}
  .two,.hero.split .wrap,.visit,.hero.band .wrap.top{grid-template-columns:1fr}.two.flip>:first-child{order:0}.mlist{grid-template-columns:1fr}.ftr-grid{grid-template-columns:1fr 1fr}
- .stack{padding:0 0 30px 30px}.map{min-height:300px}.rows .ri{grid-template-columns:1fr auto}.rows .ri p{grid-column:1/-1;grid-row:2}
+ .stack{padding:0 0 30px 30px}.map{min-height:300px}.rows .ri{grid-template-columns:1fr auto}.ed,.team li,.team li:not(:has(img)){grid-template-columns:1fr}.rows .ri p{grid-column:1/-1;grid-row:2}
  .bento{grid-template-columns:1fr 1fr}.bento .feat{grid-column:span 2;grid-row:span 1;min-height:320px}.follow{display:none}
  .hero.band .shot{aspect-ratio:4/3}.stat{padding:0 24px}.ticks{margin-left:0;width:100%}
 }
@@ -586,6 +591,12 @@ const svcCards = `<section class="sec${SVC === 'bento' ? '' : ' soft'}"><div cla
 ${SVC === 'bento' ? bentoHtml() : rowsHtml(svcHome, 'services.html', SVC === 'index' ? svcPhotos : null)}</div></section>
 ${SVC === 'index' ? `<div class="follow" aria-hidden="true">${[...new Set(svcPhotos)].map((i) => `<img src="${small(i)}" alt="" data-src="${small(i)}">`).join('')}</div>` : ''}`;
 
+// Everything else their old site said lives in `sections` ({title, paragraphs, list, page: home|services|about|contact})
+// and `team` ({name, role, bio, photo}), so the new site never carries less than the old one.
+const sectionsFor = (page) => (S.sections || []).filter((x) => (x.page || 'about') === page).map((x, k) => `<section class="sec${k % 2 ? ' soft' : ''}"><div class="wrap ed"><h2>${esc(x.title)}</h2><div>
+${(x.paragraphs || []).map((p, i) => `<p${i ? '' : ' class="lede"'}>${esc(p)}</p>`).join('')}${x.list?.length ? `<ul class="checks">${x.list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}${x.link ? `<a class="more" href="${esc(x.link.url)}">${esc(x.link.text)}</a>` : ''}</div></div></section>`).join('');
+const teamBlock = S.team?.length ? `<section class="sec soft"><div class="wrap"><div class="head-row"><h2>${esc(S.teamTitle || 'Our team')}</h2></div><ul class="team">${S.team.map((t) => `<li>${t.photo ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}" loading="lazy">` : ''}<div><h3>${esc(t.name)}</h3>${t.role ? `<p class="role">${esc(t.role)}</p>` : ''}</div>${t.bio ? `<p>${esc(t.bio)}</p>` : '<p></p>'}</li>`).join('')}</ul></div></section>` : '';
+
 // HOME
 const second = others[0];
 // Hero, in the composition picked for this business. A soft photo only ever gets the split layout, at its own size.
@@ -610,6 +621,7 @@ ${band}
 ${menuPeek || svcCards}
 ${gallery(9)}
 ${reviewsBlock(true)}
+${sectionsFor('home')}
 ${faqBlock}
 ${visit}
 ${strip}`));
@@ -628,7 +640,7 @@ const servicesBody = MENU
 <div class="aside"><figure data-r class="photo">${img(pick(2) ?? pick(0))}</figure>
 ${S.areas?.length ? `<div class="box"><h3>Where we work</h3><p>${esc(listJoin(S.areas))}${S.areaNote ? `. ${esc(S.areaNote)}` : ' and nearby'}.</p></div>` : ''}
 <div class="box"><h3>${S.quote ? 'Free quotes' : 'Questions?'}</h3><p>${callWord} <a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? ` or email <a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}.</p></div></div></div></section>`;
-fs.writeFileSync(path.join(OUT, 'services.html'), shell('services.html', `${MENU ? 'Menu' : 'Services'} | ${logo}`, `${servicesBody}\n${strip}`));
+fs.writeFileSync(path.join(OUT, 'services.html'), shell('services.html', `${MENU ? 'Menu' : 'Services'} | ${logo}`, `${servicesBody}\n${sectionsFor('services')}\n${strip}`));
 
 // ABOUT
 fs.writeFileSync(path.join(OUT, 'about.html'), shell('about.html', `About | ${logo}`, `
@@ -636,6 +648,8 @@ ${pageHead('About', S.about?.title || `About ${logo}`)}
 <section class="sec"><div class="wrap two top"><div>${(S.about?.paragraphs || []).map((p, i) => `<p${i ? '' : ' class="lede"'}>${esc(p)}</p>`).join('')}${checks}</div>
 <figure data-r class="photo tall">${img(pick(3) ?? pick(0))}</figure></div></section>
 ${band}
+${teamBlock}
+${sectionsFor('about')}
 ${S.values?.length ? `<section class="sec soft"><div class="wrap"><div class="head-row"><h2>What we stand for</h2></div>${rowsHtml(S.values, null, null)}</div></section>` : ''}
 ${gallery(12)}
 ${reviewsBlock(true)}${strip}`));
@@ -648,7 +662,8 @@ ${pageHead('Contact', S.contactTitle || `Contact ${logo}`, S.contactIntro)}
 ${S.email ? `<a href="mailto:${esc(S.email)}"><span>Email</span><b>${esc(S.email)}</b></a>` : ''}
 ${S.address ? `<a href="${dirUrl}"><span>Directions</span><b>${esc(S.address)}</b></a>` : ''}
 </div></div></section>
-${visit}`));
+${visit}
+${sectionsFor('contact')}`));
 
 // ---------- behaviour ----------
 const js = `(function(){

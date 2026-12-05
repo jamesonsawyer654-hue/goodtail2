@@ -18,6 +18,7 @@ import { ME } from './lib/me.mjs';
 const ROOT = new URL('.', import.meta.url).pathname;
 const slug = process.argv[2];
 const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'leads', slug, 'site.json'), 'utf8'));
+const WOW = !!S.wow;
 if (/@invalid$/i.test(S.email || '')) delete S.email;
 // siteEmail: the public address on their own site, shown on the new site without touching the pitch fields.
 if (S.siteEmail) S.email = S.siteEmail;
@@ -413,6 +414,26 @@ html:not(.js) .rv{display:block;margin-bottom:30px}html:not(.js) .rvnav{display:
 .ftr .hours td{padding:2px 8px 2px 0}.ftr .hours tr.today td{color:#fff}.ftr .hours tr.today td:first-child:after{color:#8b929a}
 .fine{border-top:1px solid #262a30;padding-top:18px;padding-bottom:26px;font-size:13px;color:#8a9199}
 .callbar{display:none}
+${WOW ? `.prog{position:fixed;top:0;left:0;right:0;height:3px;background:var(--cta);transform-origin:0 50%;transform:scaleX(0);z-index:200;pointer-events:none}
+.hero{position:relative;isolation:isolate}.hero:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:0;transition:opacity .6s;background:radial-gradient(520px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--cta) 22%,transparent),transparent 70%)}.hero.lit:after{opacity:1}
+.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s var(--ease);will-change:transform}.tilt.tilting{transition:transform .08s linear}
+.btn.cta{will-change:transform}
+.ribbon{overflow:hidden;background:var(--cta);color:#fff;padding:18px 0;border-block:1px solid color-mix(in srgb,var(--cta) 60%,#000)}
+.rb-t{display:flex;gap:28px;width:max-content;animation:rib 38s linear infinite;font:var(--hw) clamp(22px,3vw,34px)/1 var(--head);letter-spacing:var(--tr);white-space:nowrap}.rb-t i{font-style:normal;opacity:.6}.ribbon:hover .rb-t{animation-play-state:paused}
+@keyframes rib{to{transform:translateX(-50%)}}
+.planner{display:grid;grid-template-columns:1fr 340px;gap:36px;align-items:start}
+.pg+.pg{margin-top:26px}.pg h3{margin-bottom:12px}.pchips{display:flex;flex-wrap:wrap;gap:10px}
+.pchip{display:inline-flex;align-items:center;gap:10px;padding:12px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:16px;cursor:pointer;transition:transform .25s var(--ease),border-color .25s,background .25s,color .25s}
+.pchip b{font-weight:600;color:var(--muted);transition:color .25s}.pchip:hover{border-color:var(--cta);transform:translateY(-2px)}
+.pchip[aria-pressed=true]{background:var(--cta);border-color:var(--cta);color:#fff}.pchip[aria-pressed=true] b{color:#fff}
+.pchip[aria-pressed=true]:before{content:"✓";font-weight:700}
+.plan-sum{position:sticky;top:110px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:26px;box-shadow:0 18px 50px -28px rgba(0,0,0,.35)}
+.ps-k{margin:0;color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.08em}.ps-n{margin:6px 0 0;font-size:16px}
+.ps-t{margin:4px 0 14px;font:var(--hw) clamp(38px,5vw,52px)/1.05 var(--head);color:var(--hi);transform-origin:0 50%;transition:transform .3s var(--ease)}.ps-t.pop{transform:scale(1.06)}
+.ps-l{list-style:none;margin:0 0 18px;padding:0;font-size:15px;color:var(--muted)}.ps-l li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px dashed var(--line)}.ps-l li span+span{white-space:nowrap}
+.plan-sum .btn{width:100%;justify-content:center}.ps-clear{margin-top:10px;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
+.ps-note{margin:14px 0 0;font-size:13px;color:var(--muted)}
+@media (max-width:900px){.planner{grid-template-columns:1fr}.plan-sum{position:static}}` : ''}
 /* photos wipe in as they arrive; text is simply there */
 .js [data-r]{clip-path:inset(0 0 100% 0);transition:clip-path 1.1s var(--ease)}
 .js [data-r].in{clip-path:inset(0 0 0 0)}
@@ -530,7 +551,7 @@ function shell(file, title, body) {
 <script>document.documentElement.classList.add('js')</script>
 <script type="application/ld+json">${ld}</script></head>
 <body class="k-${KIND}${TYPE.up ? ' up' : ''}" data-tz="${TZ}"${schedule ? ` data-hours='${JSON.stringify(schedule)}'` : ''}>
-${banner}
+${banner}${WOW ? '<div class="prog" aria-hidden="true"></div>' : ''}
 <header class="hdr"><div class="wrap nav"><a class="logo" href="index.html"><b>${esc(logo)}</b><span>${esc(trade)} · ${esc(where)}</span></a>
 <nav class="links" id="nav" aria-label="Main">${nav}<a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(callBtn)}</a></nav>
 <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav"><i></i></button></div></header>
@@ -631,6 +652,18 @@ const baBlock = baList.length ? `<section class="sec"><div class="wrap"><div cla
 <span class="tag l">Before</span><span class="tag r">After</span><input type="range" min="0" max="100" value="50" aria-label="${esc(`Compare before and after${x.title ? `: ${x.title}` : ''}`)}"><span class="hd" aria-hidden="true"></span></div>${x.title || x.text ? `<figcaption><b>${esc(x.title || '')}</b>${x.text ? ` ${esc(x.text)}` : ''}</figcaption>` : ''}</figure>`).join('')}</div></div></section>` : '';
 const teamBlock = S.team?.length ? `<section class="sec soft"><div class="wrap"><div class="head-row"><h2>${esc(S.teamTitle || 'Our team')}</h2></div><ul class="team">${S.team.map((t) => `<li>${teamImg[S.team.indexOf(t)] ? `<img src="${teamImg[S.team.indexOf(t)].replace(/\.jpg$/, 's.jpg')}" alt="${esc(t.name)}" loading="lazy">` : ''}<div><h3>${esc(t.name)}</h3>${t.role ? `<p class="role">${esc(t.role)}</p>` : ''}</div>${t.bio ? `<p>${esc(t.bio)}</p>` : '<p></p>'}</li>`).join('')}</ul></div></section>` : '';
 
+// ---------- wow (site.json "wow": true): price planner, tilt, spotlight, magnetic buttons, progress bar, ribbon ----------
+const priceRe = /\$\s?(\d+(?:\.\d\d)?)(?:\s*(?:-|–|to)\s*\$?\s?(\d+(?:\.\d\d)?))?\s*(\+)?/i;
+const planGroups = (S.planner || (S.services || []).map((g) => ({ title: g.title, items: (g.items || []).map((t) => {
+  const m = String(t).match(priceRe); if (!m) return null;
+  const name = String(t).slice(0, m.index).replace(/[:,\s–-]+$/, '').trim(); return name ? [name, m[0].trim()] : null;
+}).filter(Boolean) }))).map((g) => ({ title: g.title, items: (g.items || []).map(([n, pr]) => { const m = String(pr).match(priceRe); return m ? { n, pr: String(pr), lo: +m[1], hi: +(m[2] || m[1]), plus: !!m[3] || /\+/.test(pr) } : null; }).filter(Boolean) })).filter((g) => g.items.length);
+const planN = planGroups.reduce((a, g) => a + g.items.length, 0);
+const plannerBlock = WOW && planN >= 3 ? `<section class="sec soft plan-sec"><div class="wrap"><div class="head-row"><div><h2>${esc(S.plannerTitle || 'Plan your visit')}</h2><p class="src">${esc(S.plannerIntro || 'Tap what you would like and see the price before you call.')}</p></div></div>
+<div class="planner" data-plan><div class="plan-groups">${planGroups.map((g) => `<div class="pg"><h3>${esc(g.title)}</h3><div class="pchips">${g.items.map((it) => `<button type="button" class="pchip" aria-pressed="false" data-lo="${it.lo}" data-hi="${it.hi}"${it.plus ? ' data-plus' : ''}><span>${esc(it.n)}</span><b>${esc(it.pr)}</b></button>`).join('')}</div></div>`).join('')}</div>
+<aside class="plan-sum" aria-live="polite"><p class="ps-k">Your visit</p><p class="ps-n" data-pn>Nothing picked yet</p><p class="ps-t" data-pt>$0</p><ul class="ps-l" data-pl></ul><a class="btn cta" href="${tel(S.phone)}">${icon.phone}${esc(S.plannerCta || `Call ${S.phone}`)}</a><button type="button" class="ps-clear" data-pc hidden>Start over</button><p class="ps-note">${esc(S.plannerNote || 'Prices are from our price list. The final price is confirmed when you book.')}</p></div></aside></div></div></section>` : '';
+const ribbon = WOW ? (() => { const ws = (S.ribbon || (S.services || []).map((x) => x.title)).slice(0, 10); return ws.length >= 3 ? `<div class="ribbon" aria-hidden="true"><div class="rb-t">${[...ws, ...ws].map((w) => `<span>${esc(w)}</span><i>✦</i>`).join('')}</div></div>` : ''; })() : '';
+
 // HOME
 const second = others[0];
 // Hero, in the composition picked for this business. A soft photo only ever gets the split layout, at its own size.
@@ -652,7 +685,9 @@ ${heroHtml}
 ${band}
 <section class="sec"><div class="wrap two${flip}"><div><h2>${esc(S.headline || `About ${logo}`)}</h2>${aboutParas.map((p, i) => `<p${i ? '' : ' class="lede"'}>${esc(p)}</p>`).join('')}${checks}<a class="more" href="about.html">More about us</a></div>
 <figure data-r class="photo${hash('tall') % 2 ? ' tall' : ''}">${img(pick(1))}</figure></div></section>
+${ribbon}
 ${menuPeek || svcCards}
+${plannerBlock}
 ${gallery(9)}
 ${reviewsBlock(true)}
 ${baList.length && S.beforeAfterHome !== false ? baBlock : ''}
@@ -675,7 +710,7 @@ const servicesBody = MENU
 <div class="aside"><figure data-r class="photo">${img(pick(2) ?? pick(0))}</figure>
 ${S.areas?.length ? `<div class="box"><h3>Where we work</h3><p>${esc(listJoin(S.areas))}${S.areaNote ? `. ${esc(S.areaNote)}` : ' and nearby'}.</p></div>` : ''}
 <div class="box"><h3>${S.quote ? 'Free quotes' : 'Questions?'}</h3><p>${callWord} <a href="${tel(S.phone)}">${esc(S.phone)}</a>${S.email ? ` or email <a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}.</p></div></div></div></section>`;
-fs.writeFileSync(path.join(OUT, 'services.html'), shell('services.html', `${MENU ? 'Menu' : 'Services'} | ${logo}`, `${servicesBody}\n${baBlock}\n${sectionsFor('services')}\n${strip}`));
+fs.writeFileSync(path.join(OUT, 'services.html'), shell('services.html', `${MENU ? 'Menu' : 'Services'} | ${logo}`, `${servicesBody}\n${plannerBlock}\n${baBlock}\n${sectionsFor('services')}\n${strip}`));
 
 // ABOUT
 fs.writeFileSync(path.join(OUT, 'about.html'), shell('about.html', `About | ${logo}`, `
@@ -769,6 +804,17 @@ st.addEventListener('click',function(e){if(moved){e.preventDefault();e.stopImmed
 var par=d.querySelector('[data-par] img');if(par&&!rm){var pt=0;function pf(){pt=0;var r=par.parentNode.getBoundingClientRect(),v=innerHeight;if(r.bottom<0||r.top>v)return;var k=(r.top+r.height/2-v/2)/v;par.style.transform='translate3d(0,'+(k*-6).toFixed(2)+'%,0)'}
 addEventListener('scroll',function(){if(!pt)pt=requestAnimationFrame(pf)},{passive:true});pf()}
 d.querySelectorAll('[data-ba]').forEach(function(w){var r=w.querySelector('input');function u(){w.style.setProperty('--p',r.value+'%')}r.addEventListener('input',u);u()});
+${WOW ? `var fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+var pg=d.querySelector('.prog');if(pg){var pr=0;function pu(){pr=0;var m=d.documentElement.scrollHeight-innerHeight;pg.style.transform='scaleX('+(m>0?Math.min(1,scrollY/m):0)+')'}addEventListener('scroll',function(){if(!pr)pr=requestAnimationFrame(pu)},{passive:true});pu()}
+var he=d.querySelector('.hero');if(he&&fine&&!rm){he.addEventListener('pointermove',function(e){var r=he.getBoundingClientRect();he.style.setProperty('--mx',(e.clientX-r.left)+'px');he.style.setProperty('--my',(e.clientY-r.top)+'px');he.classList.add('lit')});he.addEventListener('pointerleave',function(){he.classList.remove('lit')})}
+if(fine&&!rm){d.querySelectorAll('.photo img,.hero .stack>img:first-child,.gal a img,.contact-cards a').forEach(function(el){el.classList.add('tilt');el.addEventListener('pointermove',function(e){var r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.classList.add('tilting');el.style.setProperty('--ry',(x*10).toFixed(2)+'deg');el.style.setProperty('--rx',(-y*10).toFixed(2)+'deg')});
+el.addEventListener('pointerleave',function(){el.classList.remove('tilting');el.style.setProperty('--rx','0deg');el.style.setProperty('--ry','0deg')})});
+d.querySelectorAll('main .btn.cta,.hdr .btn.cta').forEach(function(bt){bt.addEventListener('pointermove',function(e){var r=bt.getBoundingClientRect();bt.style.transform='translate('+((e.clientX-r.left-r.width/2)*.18).toFixed(1)+'px,'+((e.clientY-r.top-r.height/2)*.28).toFixed(1)+'px)'});bt.addEventListener('pointerleave',function(){bt.style.transform=''})})}
+d.querySelectorAll('[data-plan]').forEach(function(pl){var cs=pl.querySelectorAll('.pchip'),pn=pl.querySelector('[data-pn]'),pt=pl.querySelector('[data-pt]'),ul=pl.querySelector('[data-pl]'),cl=pl.querySelector('[data-pc]');
+function m(v){return '$'+(v%1?v.toFixed(2):v)}
+function up(){var lo=0,hi=0,plus=false,n=0;ul.innerHTML='';cs.forEach(function(c){if(c.getAttribute('aria-pressed')!=='true')return;n++;lo+=+c.dataset.lo;hi+=+c.dataset.hi;if(c.hasAttribute('data-plus'))plus=true;var li=d.createElement('li');li.innerHTML='<span></span><span></span>';li.firstChild.textContent=c.querySelector('span').textContent;li.lastChild.textContent=c.querySelector('b').textContent;ul.appendChild(li)});
+pn.textContent=n?n+(n>1?' services':' service'):'Nothing picked yet';pt.textContent=n?(lo===hi?m(lo):m(lo)+' – '+m(hi))+(plus?'+':''):'$0';cl.hidden=!n;pt.classList.remove('pop');void pt.offsetWidth;pt.classList.add('pop')}
+cs.forEach(function(c){c.addEventListener('click',function(){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true');up()})});cl.addEventListener('click',function(){cs.forEach(function(c){c.setAttribute('aria-pressed','false')});up()})});` : ''}
 d.querySelectorAll('[data-copy]').forEach(function(c){c.addEventListener('click',function(){var t=c.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){c.textContent='Copied!';setTimeout(function(){c.textContent='Copy address'},1800)},function(){})})});
 })();`;
 fs.writeFileSync(path.join(OUT, 'site.js'), js);

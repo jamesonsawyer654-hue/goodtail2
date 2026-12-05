@@ -42,7 +42,7 @@ for (const L of specs) {
     pitch: { to: L.email, ...(L.pitch || {}) },
   };
   for (const k of ['short', 'logoName', 'style', 'text', 'quote', 'address', 'areas', 'areaNote', 'hoursShort', 'h1', 'headline', 'proof',
-    'stars', 'trust', 'servicesIntro', 'reviewSource', 'reviewsUrl', 'contactTitle', 'contactIntro', 'footerBlurb', 'oldUrl', 'values', 'menu', 'menuH1', 'menuIntro', 'photosFrom', 'bookUrl', 'servicesTitle', 'galleryTitle', 'reviewsTitle', 'kind4', 'keepAccent', 'fillStock', 'heroIndex', 'look', 'sections', 'team', 'teamTitle', 'faq', 'beforeAfter', 'beforeAfterTitle', 'beforeAfterHome', 'siteEmail', 'pages', 'bookLabel']) {
+    'stars', 'trust', 'servicesIntro', 'reviewSource', 'reviewsUrl', 'contactTitle', 'contactIntro', 'footerBlurb', 'oldUrl', 'values', 'menu', 'menuH1', 'menuIntro', 'photosFrom', 'bookUrl', 'servicesTitle', 'galleryTitle', 'reviewsTitle', 'kind4', 'keepAccent', 'fillStock', 'heroIndex', 'look', 'sections', 'team', 'teamTitle', 'faq', 'beforeAfter', 'beforeAfterTitle', 'beforeAfterHome', 'siteEmail', 'pages', 'bookLabel', 'wow', 'planner', 'plannerTitle', 'plannerIntro', 'plannerNote', 'plannerCta', 'ribbon', 'aboutIndex']) {
     if (L[k] !== undefined) S[k] = L[k];
   }
   if (L.short && !S.pitch.short) S.pitch.short = L.short;
